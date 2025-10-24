@@ -1,0 +1,167 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:dio/dio.dart';
+import 'package:http/http.dart' as http;
+import 'package:real_state/core/api/api_constants.dart';
+import 'package:real_state/features/auth/forgot_password/view/forgot_password_screen.dart';
+import 'package:real_state/features/auth/forgot_password/cubit/forgot_password_cubit.dart';
+import 'package:real_state/features/auth/forgot_password/data/repos/reset_pass_repo.dart';
+import 'package:real_state/features/auth/sign_up/data/repos/signup_repository.dart';
+import 'package:real_state/features/auth/sign_up/cubit/signup_cubit.dart';
+import 'package:real_state/core/routing/routes.dart';
+import 'package:real_state/features/chat/presentation/screens/chat_screen.dart';
+import 'package:real_state/features/home/view/widgets/search_results.dart';
+import 'package:real_state/features/home/view/main_home_screen.dart';
+import 'package:real_state/features/auth/login/ui/login_screen.dart';
+import 'package:real_state/features/auth/sign_up/ui/signup_screen.dart';
+import 'package:real_state/features/auth/verity_otp/view/verity_otp_screen.dart';
+import 'package:real_state/features/category/view/category_screen.dart';
+import 'package:real_state/features/chat/view/chat_details_screen.dart';
+import 'package:real_state/features/home/view/home_screen.dart';
+import 'package:real_state/features/home/view/property_details_screen.dart';
+import 'package:real_state/features/home/data/models/project_details_model.dart';
+import 'package:real_state/features/my_booking/view/my_booking_screen.dart';
+import 'package:real_state/features/my_projects/view/my_project_details_screen.dart';
+import 'package:real_state/features/my_projects/view/my_projects.dart';
+import 'package:real_state/features/onboarding/onboarding_screen.dart';
+import 'package:real_state/features/onboarding/splash_screen.dart';
+import 'package:real_state/features/profile/view/profile_screen.dart';
+import 'package:real_state/features/projects_near_your_location/view/projects_near_your_location_screen.dart';
+import 'package:real_state/features/search/view/map_search_screen.dart';
+import 'package:real_state/features/my_previousـwork/view/previous_works_screen.dart';
+import 'package:real_state/features/my_previousـwork/cubit/previous_works_cubit.dart';
+import 'package:real_state/features/my_previousـwork/data/repos/previous_works_repository.dart';
+
+class AppRouter {
+  Route generateRoute(RouteSettings settings) {
+    //this arguments to be passed in any screen like this ( arguments as ClassName )
+    final arguments = settings.arguments;
+
+    switch (settings.name) {
+      case Routes.splashScreen:
+        return MaterialPageRoute(
+          builder: (_) => const SplashScreen(),
+        );
+      case Routes.onBoardingScreen:
+        return MaterialPageRoute(
+          builder: (_) => const OnboardingScreen(),
+        );
+      case Routes.loginScreen:
+        return MaterialPageRoute(
+          builder: (_) => LoginScreen(),
+        );
+      case Routes.signUpScreen:
+        return MaterialPageRoute(
+          builder: (_) => BlocProvider(
+            create: (context) => SignupCubit(
+              SignupRepository(client: http.Client()),
+            ),
+            child: const SignupScreen(),
+          ),
+        );
+      case Routes.forgotPasswordScreen:
+        return MaterialPageRoute(
+          builder: (_) => BlocProvider(
+            create: (context) {
+              final dio = Dio(BaseOptions(
+                baseUrl: ApiConstants.baseUrl,
+                connectTimeout: const Duration(seconds: 30),
+                receiveTimeout: const Duration(seconds: 30),
+                contentType: 'application/json',
+                validateStatus: (status) => true,
+              ));
+              return ResetPasswordCubit(
+                ResetPasswordRepository(dio: dio),
+              );
+            },
+            child: const ForgotPasswordScreen(),
+          ),
+        );
+      case Routes.verifyOtpScreen:
+        final phone = arguments as String;
+        return MaterialPageRoute(
+          builder: (_) => VerifyOtpScreen(
+            phone: phone,
+          ),
+        );
+      case Routes.homeScreen:
+        return MaterialPageRoute(
+          builder: (context) => const HomeScreen(),
+          maintainState: true,
+        );
+      case Routes.mainHomeScreen:
+        return MaterialPageRoute(
+          builder: (_) => MainHomeScreen(),
+        );
+      case Routes.chatScreen:
+        return MaterialPageRoute(
+          builder: (_) => const ChatScreen(),
+        );
+      case Routes.chatDetailsScreen:
+        return MaterialPageRoute(
+          builder: (_) => const ChatDetailsScreen(),
+        );
+      case Routes.projectsNearYourLocationScreen:
+        return MaterialPageRoute(
+          builder: (_) => const ProjectsNearYourLocationScreen(),
+        );
+      case Routes.categoryScreen:
+        return MaterialPageRoute(
+          builder: (_) => const CategoryScreen(),
+        );
+      case Routes.profileScreen:
+        return MaterialPageRoute(
+          builder: (_) => const ProfileScreen(),
+        );
+      case Routes.myProjectsScreen:
+        return MaterialPageRoute(
+          builder: (_) => const MyProjectsScreen(),
+        );
+      case Routes.myProjectDetailsScreen:
+        return MaterialPageRoute(
+          builder: (_) => const MyProjectDetailsScreen(),
+        );
+      case Routes.myBookingScreen:
+        return MaterialPageRoute(
+          builder: (_) => const MyBookingScreen(),
+        );
+      case Routes.propertyDetailsScreen:
+        final Map<String, dynamic> projectData = settings.arguments as Map<String, dynamic>;
+        return MaterialPageRoute(
+          builder: (_) => PropertyDetailsScreen(
+            project: ProjectDetails.fromJson(projectData),
+          ),
+        );
+      case Routes.mapSearchScreen:
+        return MaterialPageRoute(
+          builder: (_) => const MapSearchScreen(),
+        );
+      case Routes.previousWorksScreen:
+        return MaterialPageRoute(
+          builder: (_) => BlocProvider(
+            create: (context) {
+              final dio = Dio(BaseOptions(
+                baseUrl: ApiConstants.baseUrl,
+                connectTimeout: const Duration(seconds: 30),
+                receiveTimeout: const Duration(seconds: 30),
+                contentType: 'application/json',
+                validateStatus: (status) => true,
+              ));
+              return PreviousWorksCubit(
+                PreviousWorksRepository(dio: dio),
+              );
+            },
+            child: const PreviousWorksPage(),
+          ),
+        );
+      default:
+        return MaterialPageRoute(
+          builder: (_) => const Scaffold(
+            body: Center(
+              child: Text('Route not found'),
+            ),
+          ),
+        );
+    }
+  }
+}

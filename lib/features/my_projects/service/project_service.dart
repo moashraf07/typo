@@ -24,7 +24,7 @@ class ProjectService {
       
       print('Debug: Making API request to fetch projects...');
       final response = await _dio.get(
-        'https://estates.arabcomputeresa.com/api/newprojects',
+        'https://estates.arabcomputeresa.com/api/my-profile',
         options: Options(
           headers: {
             'Accept': 'application/json',

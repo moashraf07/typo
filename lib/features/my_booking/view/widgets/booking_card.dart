@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:real_state_app/core/extensions/context_extensions.dart';
 
 class BookingCard extends StatelessWidget {
   final String serviceName;
@@ -32,17 +33,17 @@ class BookingCard extends StatelessWidget {
       case 'confirmed':
         statusColor = Colors.green;
         statusIcon = Icons.check_circle;
-        statusText = 'تم التأكيد';
+        statusText = context.tr('confirmed');
         break;
       case 'cancelled':
         statusColor = Colors.red;
         statusIcon = Icons.cancel;
-        statusText = 'تم الإلغاء';
+        statusText = context.tr('cancelled');
         break;
       case 'pending':
         statusColor = Colors.orange;
         statusIcon = Icons.pending;
-        statusText = 'قيد الانتظار';
+        statusText = context.tr('pending');
         break;
       default:
         statusColor = Colors.grey;
@@ -65,7 +66,7 @@ class BookingCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'رقم الحجز: #$bookingId',
+                  '${context.tr('booking_number')}: #$bookingId',
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 16,
@@ -85,7 +86,7 @@ class BookingCard extends StatelessWidget {
 
             // اسم الخدمة
             Text(
-              'الخدمة: $serviceName',
+              '${context.tr('service')}: $serviceName',
               style: TextStyle(
                 fontSize: 16,
                 color: Theme.of(context).textTheme.bodyLarge?.color,
@@ -140,7 +141,7 @@ class BookingCard extends StatelessWidget {
                         Theme.of(context).iconTheme.color?.withOpacity(0.6)),
                 const SizedBox(width: 4),
                 Text(
-                  'التاريخ: $bookingDate',
+                  '${context.tr('date')}: $bookingDate',
                   style: TextStyle(
                       color: Theme.of(context).textTheme.bodyMedium?.color),
                 ),
@@ -151,7 +152,7 @@ class BookingCard extends StatelessWidget {
                         Theme.of(context).iconTheme.color?.withOpacity(0.6)),
                 const SizedBox(width: 4),
                 Text(
-                  'الوقت: $bookingTime',
+                  '${context.tr('time')}: $bookingTime',
                   style: TextStyle(
                       color: Theme.of(context).textTheme.bodyMedium?.color),
                 ),
@@ -170,7 +171,7 @@ class BookingCard extends StatelessWidget {
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
-                      'ملاحظات: $notes',
+                      '${context.tr('notes')}: $notes',
                       style: TextStyle(
                         color: Theme.of(context).textTheme.bodyMedium?.color,
                         fontSize: 14,
@@ -199,7 +200,7 @@ class BookingCard extends StatelessWidget {
                   onPressed: () {
                     // TODO: Implement booking cancellation
                   },
-                  child: const Text("إلغاء الحجز"),
+                  child: Text(context.tr('cancel_booking')),
                 ),
               ),
             ],

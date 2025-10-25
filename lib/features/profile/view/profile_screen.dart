@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../core/extensions/context_extensions.dart';
 import '../../../core/routing/routes.dart';
 import '../../../core/theming/cubit/theme_cubit.dart';
 import '../../../core/helpers/shared_preferences_helper.dart';
 import '../../../core/widgets/network_image.dart';
+import '../../../core/localization/cubit/locale_cubit.dart';
 import '../cubit/profile_cubit.dart';
+import 'widgets/language_dialog.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -33,15 +36,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     return BlocBuilder<ThemeCubit, ThemeState>(
       builder: (context, themeState) {
-        return Scaffold(
-          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-          body: SafeArea(
-            child: Column(
-              children: [
+        return BlocBuilder<LocaleCubit, LocaleState>(
+          builder: (context, localeState) {
+            return Scaffold(
+              backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+              body: SafeArea(
+                child: Column(
+                  children: [
                 const SizedBox(height: 10),
-                const Text(
-                  "ملفي الشخصي",
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                Text(
+                  context.tr('my_profile'),
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 20),
 
@@ -96,13 +101,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  state.user!.name ?? 'No name',
+                                  state.user!.name ?? context.tr('no_name'),
                                   style: const TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.bold),
                                 ),
                                 Text(
-                                  state.user!.email ?? 'No email',
+                                  state.user!.email ?? context.tr('no_email'),
                                   style: const TextStyle(color: Colors.grey),
                                 ),
                                 if (state.user!.phone != null)
@@ -139,15 +144,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         // buildMenuItem(Icons.favorite, "المفضلة", () {
                         //   Navigator.pushNamed(context, Routes.favoriteScreen);
                         // }),
-                        buildMenuItem(Icons.calendar_today, "حجوزي", () {
+                        buildMenuItem(Icons.calendar_today, context.tr('bookings'), () {
                           Navigator.pushNamed(context, Routes.myBookingScreen);
                         }),
-                        buildMenuItem(Icons.person, "تعديل الملف الشخصي", () {}),
-                        buildMenuItem(Icons.language, "اللغة", () {}),
-                        buildMenuItem(Icons.notifications, "الإشعارات", () {}),
-                        buildSwitchItem(),
-                        buildMenuItem(Icons.privacy_tip, "سياسة الخصوصية", () {}),
-                        buildMenuItem(Icons.logout, "تسجيل الخروج", () async {
+                        buildMenuItem(Icons.person, context.tr('edit_profile'), () {}),
+                        buildMenuItem(Icons.language, context.tr('language'), () {
+                          showDialog(
+                            context: context,
+                            builder: (context) => const LanguageDialog(),
+                          );
+                        }),
+                        buildMenuItem(Icons.notifications, context.tr('notifications'), () {}),
+                        buildSwitchItem(context),
+                        buildMenuItem(Icons.privacy_tip, context.tr('privacy_policy'), () {}),
+                        buildMenuItem(Icons.logout, context.tr('logout'), () async {
                           await SharedPreferencesHelper.clearUserSession();
                           if (mounted) {
                             Navigator.pushNamedAndRemoveUntil(
@@ -161,9 +171,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                 ),
-              ],
-            ),
-          ),
+                  ],
+                ),
+              ),
+            );
+          },
         );
       },
     );
@@ -182,18 +194,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget buildSwitchItem() {
+  Widget buildSwitchItem(BuildContext context) {
     return BlocBuilder<ThemeCubit, ThemeState>(
       builder: (context, state) {
         return SwitchListTile(
           secondary: const Icon(Icons.brightness_6, color: Colors.teal),
-          title: const Text("الوضع المظلم"),
+          title: Text(context.tr('dark_mode')),
           value: state.isDark,
           onChanged: (val) {
-            _themeCubit.toggleTheme();
+            context.read<ThemeCubit>().toggleTheme();
           },
         );
       },
     );
   }
+
 }

@@ -1,36 +1,55 @@
-// import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'app_translations.dart';
+import 'language.dart';
 
-// abstract class AppLocalizations {
-//   static final List<LocalizationsDelegate<dynamic>> localizationsDelegates = [
-//     GlobalMaterialLocalizations.delegate,
-//     GlobalWidgetsLocalizations.delegate,
-//     GlobalCupertinoLocalizations.delegate,
-//   ];
+class AppLocalizations {
+  static Language _currentLanguage = Language.arabic;
+  static VoidCallback? _onLanguageChanged;
 
-//   String get appName;
-//   String get hello;
-//   String get search;
-//   String get favorites;
-//   String get settings;
-//   String get profile;
-//   String get home;
-//   String get darkMode;
-//   String get language;
-//   String get logout;
-//   String get login;
-//   String get signup;
-//   String get email;
-//   String get password;
-//   String get confirmPassword;
-//   String get forgotPassword;
-//   String get name;
-//   String get phone;
-//   String get address;
-//   String get save;
-//   String get cancel;
-//   String get error;
-//   String get success;
-//   String get loading;
-//   String get tryAgain;
-//   String get ok;
-// }
+  static void init(Language initialLanguage, VoidCallback? onLanguageChanged) {
+    _currentLanguage = initialLanguage;
+    _onLanguageChanged = onLanguageChanged;
+  }
+
+  static String translate(String key) {
+    return AppTranslations.translations[_currentLanguage.code]?[key] ?? key;
+  }
+
+  static TextDirection getTextDirection() {
+    return _currentLanguage == Language.arabic
+        ? TextDirection.rtl
+        : TextDirection.ltr;
+  }
+
+  static Language getCurrentLanguage() {
+    return _currentLanguage;
+  }
+
+  static bool isArabic() {
+    return _currentLanguage == Language.arabic;
+  }
+
+  static Future<void> setLanguage(bool isArabic) async {
+    final newLanguage = isArabic ? Language.arabic : Language.english;
+    if (_currentLanguage == newLanguage) return;
+    
+    _currentLanguage = newLanguage;
+    _onLanguageChanged?.call();
+    await _saveLanguage(newLanguage);
+  }
+
+  static Future<void> _saveLanguage(Language language) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('app_language', language.code);
+  }
+
+  static Future<void> loadSavedLanguage() async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedLanguage = prefs.getString('app_language');
+    if (savedLanguage != null) {
+      _currentLanguage = savedLanguage == 'ar' ? Language.arabic : Language.english;
+      _onLanguageChanged?.call();
+    }
+  }
+}

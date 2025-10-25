@@ -99,19 +99,11 @@ class _StunningSliderWidgetState extends State<StunningSliderWidget> {
   }
 
   Widget _buildSliderItem(SliderModel slider) {
-    return GestureDetector(
-      onTap: () {
-        // Handle tap if link exists
-        if (slider.link != null && slider.link!.isNotEmpty) {
-          // Navigate or open link
-          print('Opening link: ${slider.link}');
-        }
-      },
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 15),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 15),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.15),
               blurRadius: 20,
@@ -127,7 +119,7 @@ class _StunningSliderWidgetState extends State<StunningSliderWidget> {
             children: [
               // Image with fade animation
                 CachedNetworkImage(
-                imageUrl: 'https://estates.arabcomputeresa.com/storage/${slider.image}',
+                imageUrl: slider.image,
                 fit: BoxFit.cover,
                 fadeInDuration: const Duration(milliseconds: 500),
                 fadeOutDuration: const Duration(milliseconds: 300),
@@ -189,44 +181,7 @@ class _StunningSliderWidgetState extends State<StunningSliderWidget> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Title
-                      Text(
-                        slider.title,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          shadows: [
-                            Shadow(
-                              color: Colors.black38,
-                              blurRadius: 8,
-                              offset: Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      if (slider.description != null &&
-                          slider.description!.isNotEmpty) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          slider.description!,
-                          style: TextStyle(
-                            color: Colors.white.withOpacity(0.9),
-                            fontSize: 14,
-                            shadows: const [
-                              Shadow(
-                                color: Colors.black38,
-                                blurRadius: 4,
-                                offset: Offset(0, 1),
-                              ),
-                            ],
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
+                      // Image only, no text content needed
                     ],
                   ),
                 ),
@@ -253,7 +208,7 @@ class _StunningSliderWidgetState extends State<StunningSliderWidget> {
             ],
           ),
         ),
-      ),
+      
     );
   }
 

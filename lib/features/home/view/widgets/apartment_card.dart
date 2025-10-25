@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:real_state_app/core/routing/routes.dart';
 import 'package:real_state_app/features/home/data/models/project_model.dart';
 import 'package:real_state_app/core/widgets/network_image.dart';
+import 'package:real_state_app/features/favourites/cubit/favorites_cubit.dart';
+import 'package:real_state_app/core/helpers/shared_preferences_helper.dart';
 
 class ApartmentCard extends StatelessWidget {
   final ProjectModel project;
@@ -43,9 +47,9 @@ class ApartmentCard extends StatelessWidget {
           ClipRRect(
             borderRadius: BorderRadius.circular(15),
             child: Image.network(
-              project.image.startsWith('http') 
+              project.image != null && project.image.startsWith('http') 
                   ? project.image 
-                  : 'https://estates.arabcomputeresa.com/storage/${project.image}',
+                  : 'https://estates.arabcomputeresa.com/storage/${project.image ?? ''}',
               width: 110,
               height: 110,
               fit: BoxFit.cover,
@@ -128,7 +132,7 @@ class ApartmentCard extends StatelessWidget {
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(
-                        project.location,
+                        project.location ?? 'No location',
                         style: const TextStyle(
                           color: Colors.grey,
                           fontSize: 14,
@@ -161,15 +165,41 @@ class ApartmentCard extends StatelessWidget {
                         asset: "assets/images/kitchen.png",
                         text: "${project.bathrooms}",
                       ),
-                      IconButton(
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                        onPressed: () {},
-                        icon: Icon(
-                          Icons.favorite_border_outlined,
-                          color: Theme.of(context).iconTheme.color,
-                          size: 20,
-                        ),
+                      BlocBuilder<FavoritesCubit, FavoritesState>(
+                        builder: (context, state) {
+                          if (state is FavoritesInitial) {
+                            context.read<FavoritesCubit>().loadFavorites();
+                          }
+                          final isFavorite = context.read<FavoritesCubit>().isFavorite(project.id);
+                          return IconButton(
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(),
+                            onPressed: () async {
+                              final userId = await SharedPreferencesHelper.getUserId();
+                              try {
+                                if (isFavorite) {
+                                  await context.read<FavoritesCubit>().removeFavorite(project.id);
+                                } else {
+                                  await context.read<FavoritesCubit>().addFavorite(userId, project.id);
+                                }
+                              } catch (e) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('Error updating favorites: $e')),
+                                  );
+                                }
+                              }
+                              if (context.mounted) {
+                                Navigator.pushNamed(context, Routes.favoritesScreen);
+                              }
+                            },
+                            icon: Icon(
+                              isFavorite ? Icons.favorite : Icons.favorite_border_outlined,
+                              color: isFavorite ? Colors.red : Theme.of(context).iconTheme.color,
+                              size: 20,
+                            ),
+                          );
+                        },
                       ),
                     ],
                   ),

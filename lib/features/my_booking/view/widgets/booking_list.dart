@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:real_state_app/core/extensions/context_extensions.dart';
 import 'package:real_state_app/features/booking/data/models/service_model.dart';
 import '../../cubit/booking_cubit.dart';
 import 'project_card.dart';
@@ -93,7 +94,7 @@ class _BookingListState extends State<BookingList> with AutomaticKeepAliveClient
                     ),
                     onPressed: _loadBookings,
                     icon: const Icon(Icons.refresh),
-                    label: const Text('إعادة المحاولة'),
+                    label: Text(context.tr('try_again')),
                   ),
                 ],
               ),
@@ -129,10 +130,10 @@ class _BookingListState extends State<BookingList> with AutomaticKeepAliveClient
                 const SizedBox(height: 16),
                 Text(
                   widget.status == 'reserved' 
-                      ? 'لا توجد مشاريع محجوزة' 
+                      ? context.tr('no_reserved_projects')
                       : widget.status == 'unavailable' 
-                          ? 'لا توجد مشاريع غير متاحة' 
-                          : 'لا توجد مشاريع متاحة',
+                          ? context.tr('no_unavailable_projects')
+                          : context.tr('no_available_projects'),
                   style: TextStyle(
                     color: Theme.of(context).textTheme.bodyMedium?.color,
                     fontSize: 16,

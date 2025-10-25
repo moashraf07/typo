@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:real_state_app/core/extensions/context_extensions.dart';
 import '../../../../core/theming/assets_images.dart';
 import '../main_home_screen.dart';
 
@@ -35,7 +36,7 @@ class BottomNavigation extends StatelessWidget {
               width: 50,
               height: 50,
             ),
-            label: 'Home',
+            label: context.tr('home'),
           ),
           BottomNavigationBarItem(
             icon: Image.asset(
@@ -43,7 +44,7 @@ class BottomNavigation extends StatelessWidget {
               width: 50,
               height: 50,
             ),
-            label: 'الدردشة',
+            label: context.tr('messages'),
           ),
           BottomNavigationBarItem(
             icon: Image.asset(
@@ -51,7 +52,7 @@ class BottomNavigation extends StatelessWidget {
               width: 50,
               height: 50,
             ),
-            label: 'أعمال سابقة',
+            label: context.tr('previous_work'),
           ),
           BottomNavigationBarItem(
             icon: Image.asset(
@@ -59,7 +60,7 @@ class BottomNavigation extends StatelessWidget {
               width: 50,
               height: 50,
             ),
-            label: 'مشاريعي',
+            label: context.tr('my_projects'),
           ),
           BottomNavigationBarItem(
             icon: Image.asset(
@@ -67,7 +68,7 @@ class BottomNavigation extends StatelessWidget {
               width: 50,
               height: 50,
             ),
-            label: 'المفضلة',
+            label: context.tr('favorites'),
           ),
           BottomNavigationBarItem(
             icon: Image.asset(
@@ -75,7 +76,7 @@ class BottomNavigation extends StatelessWidget {
               width: 50,
               height: 50,
             ),
-            label: 'حسابي',
+            label: context.tr('my_profile'),
           ),
         ],
       ),

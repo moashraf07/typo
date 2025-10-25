@@ -20,7 +20,7 @@ class ProjectDetails {
   final String createdAt;
   final String updatedAt;
   final int? userId;
-  final Category category;
+  // final Category category;
 
   ProjectDetails({
     required this.id,
@@ -44,7 +44,7 @@ class ProjectDetails {
     required this.createdAt,
     required this.updatedAt,
     this.userId,
-    required this.category,
+    // required this.category,
   });
 
   factory ProjectDetails.fromJson(Map<String, dynamic> json) {
@@ -76,7 +76,7 @@ class ProjectDetails {
       createdAt: json['created_at'] ?? '',
       updatedAt: json['updated_at'] ?? '',
       userId: json['user_id'],
-      category: Category.fromJson(json['category'] as Map<String, dynamic>),
+      // category: Category.fromJson(json['category'] as Map<String, dynamic>),
     );
   }
 

@@ -38,11 +38,7 @@ class SliderRepository {
 
         final sliders = slidersJson
             .map((json) => SliderModel.fromJson(json))
-            .where((slider) => slider.isActive)
             .toList();
-
-        // Sort by order
-        sliders.sort((a, b) => a.order.compareTo(b.order));
 
         return sliders;
       } else {

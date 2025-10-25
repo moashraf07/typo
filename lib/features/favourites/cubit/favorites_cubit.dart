@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
+import '../../../core/helpers/shared_preferences_helper.dart';
 import '../model/favorite_project_model.dart';
 import '../service/favorites_repository.dart';
 
@@ -44,7 +45,7 @@ class FavoritesCubit extends Cubit<FavoritesState> {
     }
   }
 
-  Future<void> removeFavorite(int userId, int projectId) async {
+  Future<void> removeFavorite(int projectId) async {
     if (state is! FavoritesLoaded) return;
     final current = List<FavoriteProjectModel>.from((state as FavoritesLoaded).favorites);
     final index = current.indexWhere((p) => p.id == projectId);
@@ -53,6 +54,7 @@ class FavoritesCubit extends Cubit<FavoritesState> {
     // optimistic update
     emit(FavoritesLoaded(favorites: List<FavoriteProjectModel>.from(current)));
     try {
+      final userId = await SharedPreferencesHelper.getUserId();
       await _repository.removeFavorite(userId, projectId);
       emit(FavoritesUpdated(favorites: (state is FavoritesLoaded) ? (state as FavoritesLoaded).favorites : []));
     } catch (e) {

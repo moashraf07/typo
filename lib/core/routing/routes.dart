@@ -19,5 +19,8 @@ class Routes {
   static const String previousWorksScreen = '/previousWorksScreen';
   static const String searchResultsScreen = '/searchResultsScreen';
   static const String categoryProjectsScreen = '/categoryProjectsScreen';
+static const String nearbyProjectsScreen = '/nearbyProjectsScreen';
+
+  static const String favoritesScreen = '/favoritesScreen';
 }
 

@@ -77,7 +77,7 @@ class _MyProjectCardState extends State<MyProjectCard> {
       final wasFav = cubit.isFavorite(widget.projectId);
 
       if (wasFav) {
-        await cubit.removeFavorite(userId, widget.projectId);
+        await cubit.removeFavorite(widget.projectId);
       } else {
         await cubit.addFavorite(userId, widget.projectId);
       }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:real_state_app/core/extensions/context_extensions.dart';
 import 'package:real_state_app/features/my_previous%D9%80work/cubit/previous_works_cubit.dart';
 import 'package:real_state_app/features/my_previous%D9%80work/view/widgets/build_apartment_card.dart';
 import '../../../core/widgets/themed_widgets.dart';
@@ -14,10 +15,12 @@ class PreviousWorksPage extends StatelessWidget {
     // This must run before the widget tree is built and before the BlocBuilder listens.
     context.read<PreviousWorksCubit>().loadPreviousWorks();
 
-    return ThemedScaffold(
-      appBar: AppBar(
-        title: Text(
-          "اعمال سابقة", // Previous Works
+    return WillPopScope(
+      onWillPop: () async => false, // Prevent back navigation
+      child: ThemedScaffold(
+        appBar: AppBar(
+          title: Text(
+          context.tr('previous_works'),
           style: TextStyle(
             fontWeight: FontWeight.bold,
             fontSize: 18,
@@ -28,10 +31,6 @@ class PreviousWorksPage extends StatelessWidget {
         centerTitle: true,
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: Theme.of(context).iconTheme.color),
-          onPressed: () => Navigator.pop(context),
-        ),
       ),
       // BlocBuilder handles UI changes based on the state of the cubit
       body: BlocBuilder<PreviousWorksCubit, PreviousWorksState>(
@@ -49,7 +48,7 @@ class PreviousWorksPage extends StatelessWidget {
           // 3. Loaded State - Display the GridView
           if (state is PreviousWorksLoaded) {
             if (state.previousWorks.isEmpty) {
-              return Center(child: Text('No previous works found.', style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color)));
+              return Center(child: Text(context.tr('no_previous_works'), style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color)));
             }
             
             return Padding(
@@ -126,6 +125,6 @@ class PreviousWorksPage extends StatelessWidget {
           return const SizedBox.shrink();
         },
       ),
-    );
+    ));
   }
 }

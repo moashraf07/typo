@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:real_state_app/core/extensions/context_extensions.dart';
 import 'package:real_state_app/features/favourites/cubit/favorites_cubit.dart';
 import 'package:real_state_app/features/favourites/model/favorite_project_model.dart';
 import 'favorite_item.dart';
@@ -31,9 +32,9 @@ class FavoriteListview extends StatelessWidget {
                   const SizedBox(height: 16),
                   ElevatedButton(
                     onPressed: () => context.read<FavoritesCubit>().loadFavorites(),
-                    child: const Text('إعادة المحاولة'),
+                    child: Text(context.tr("try again"),
                   ),
-                ],
+              )],
               ),
             ),
           );
@@ -52,7 +53,7 @@ class FavoriteListview extends StatelessWidget {
                     color: Theme.of(context).textTheme.bodyLarge?.color?.withOpacity(0.5),
                   ),
                   const SizedBox(height: 16),
-                  Text('لا توجد عناصر مفضلة', 
+                  Text(context.tr("no Favorites"), 
                     style: TextStyle(
                       color: Theme.of(context).textTheme.bodyLarge?.color,
                       fontSize: 16,
@@ -71,8 +72,7 @@ class FavoriteListview extends StatelessWidget {
             return FavoriteItem(
               project: favorites[index],
               onRemove: () async {
-                final userId = await SharedPreferencesHelper.getUserId();
-                await context.read<FavoritesCubit>().removeFavorite(userId, favorites[index].id);
+                await context.read<FavoritesCubit>().removeFavorite(favorites[index].id);
               },
             );
           },

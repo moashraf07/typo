@@ -1,10 +1,10 @@
 part of 'locale_cubit.dart';
 
 class LocaleState extends Equatable {
-  final Locale locale;
+  final bool isArabic;
 
-  const LocaleState({required this.locale});
+  const LocaleState({this.isArabic = true});
 
   @override
-  List<Object?> get props => [locale];
+  List<Object?> get props => [isArabic];
 }

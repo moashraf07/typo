@@ -33,12 +33,7 @@ class SliderCubit extends Cubit<SliderState> {
     try {
       emit(SliderLoading());
       final sliders = await _repository.getSliders();
-      
-      if (sliders.isEmpty) {
-        emit(SliderError('No sliders available'));
-      } else {
-        emit(SliderLoaded(sliders));
-      }
+      emit(SliderLoaded(sliders));
     } catch (e) {
       emit(SliderError(e.toString()));
     }

@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:dio/dio.dart';
-import 'package:get_it/get_it.dart';
 import 'package:http/http.dart' as http;
-import 'package:real_state_app/core/api/api_constants.dart';
 import 'package:real_state_app/core/di/dependency_injection.dart';
+import 'package:real_state_app/core/extensions/context_extensions.dart';
 import 'package:real_state_app/core/routing/routes.dart';
+import 'package:real_state_app/features/favorites/view/favorites_screen.dart';
 import 'package:real_state_app/features/my_booking/cubit/booking_cubit.dart';
 import 'package:real_state_app/features/auth/forgot_password/cubit/forgot_password_cubit.dart';
+import 'package:real_state_app/features/home/cubit/project_cubit.dart';
 import 'package:real_state_app/features/auth/forgot_password/data/repos/reset_pass_repo.dart';
 import 'package:real_state_app/features/auth/forgot_password/ui/screens/forgot_password_screen.dart';
 import 'package:real_state_app/features/auth/login/ui/login_screen.dart';
@@ -31,10 +32,8 @@ import 'package:real_state_app/features/my_projects/view/my_projects.dart';
 import 'package:real_state_app/features/onboarding/onboarding_screen.dart';
 import 'package:real_state_app/features/onboarding/splash_screen.dart';
 import 'package:real_state_app/features/profile/view/profile_screen.dart';
+import 'package:real_state_app/features/projects_near_your_location/view/projects_near_your_location_screen.dart';
 import 'package:real_state_app/features/search/view/map_search_screen.dart';
-
-
-
 
 class AppRouter {
   Route generateRoute(RouteSettings settings) {
@@ -80,8 +79,8 @@ class AppRouter {
           builder: (_) => VerifyOtpScreen(phone: phone),
         );
 
-      case Routes.homeScreen:
-        return MaterialPageRoute(builder: (_) => const HomeScreen());
+      // case Routes.homeScreen:
+      //   return MaterialPageRoute(builder: (_) => const HomeScreen());
 
       case Routes.mainHomeScreen:
         return MaterialPageRoute(builder: (_) => const MainHomeScreen());
@@ -122,8 +121,8 @@ class AppRouter {
           ),
         );
 
-      case Routes.mapSearchScreen:
-        return MaterialPageRoute(builder: (_) => const MapSearchScreen());
+      // case Routes.mapSearchScreen:
+      //   return MaterialPageRoute(builder: (_) => const MapSearchScreen());
 
       case Routes.previousWorksScreen:
         return MaterialPageRoute(
@@ -139,11 +138,31 @@ class AppRouter {
           ),
         );
 
+      case Routes.nearbyProjectsScreen:
+        final args = arguments as Map<String, dynamic>?;
+        return MaterialPageRoute(
+          builder: (context) => BlocProvider<ProjectCubit>(
+            create: (context) => getIt<ProjectCubit>(),
+            child: ProjectsNearYourLocationScreen(
+              latitude: args?['latitude'],
+              longitude: args?['longitude'],
+              locationName: args?['locationName'] ?? '',
+            ),
+          ),
+        );
+
+      case Routes.favoritesScreen:
+        return MaterialPageRoute(
+          builder: (_) => const FavoritesScreen(),
+        );
+
       default:
         return MaterialPageRoute(
-          builder: (_) => const Scaffold(
+          builder: (_) => Scaffold(
             body: Center(
-              child: Text('Route not found'),
+              child: Builder(
+                builder: (context) => Text(context.tr('route_not_found')),
+              ),
             ),
           ),
         );

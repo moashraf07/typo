@@ -214,7 +214,7 @@ Future<void> setupDependencies() async {
   getIt.registerFactory<SliderCubit>(() => SliderCubit(repository: getIt<SliderRepository>()));
 
   // ✅ Use new MapSearchCubit (no MapSearchService anymore)
-  getIt.registerFactory<MapSearchCubit>(() => MapSearchCubit());
+  // getIt.registerFactory<MapSearchCubit>(() => MapSearchCubit());
 
   getIt.registerFactory<ThemeCubit>(() => ThemeCubit(getIt<ThemeService>()));
   getIt.registerFactory<LocaleCubit>(() => LocaleCubit());

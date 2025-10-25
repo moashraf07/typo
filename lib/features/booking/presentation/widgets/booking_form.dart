@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'package:real_state_app/core/extensions/context_extensions.dart';
 import '../../../../core/theming/colors.dart';
 import '../cubit/booking_cubit.dart';
 
@@ -74,7 +75,7 @@ class _BookingFormState extends State<BookingForm> {
     if (_formKey.currentState?.validate() ?? false) {
       if (_selectedDate == null || _selectedTime == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('الرجاء اختيار التاريخ والوقت')),
+          SnackBar(content: Text('Please select date and time')),
         );
         return;
       }

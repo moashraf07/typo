@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:real_state_app/core/extensions/context_extensions.dart';
 import 'package:real_state_app/features/favourites/view/widgets/favorite_listview.dart';
 import '../../../core/widgets/themed_widgets.dart';
 import '../cubit/favorites_cubit.dart';
@@ -21,7 +22,7 @@ class FavoriteScreen extends StatelessWidget {
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          "المفضلة",
+          context.tr("favorites"),
           style: TextStyle(color: Theme.of(context).textTheme.titleLarge?.color, fontWeight: FontWeight.bold),
         ),
         centerTitle: true,

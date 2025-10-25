@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:real_state_app/core/extensions/context_extensions.dart';
 import 'package:real_state_app/features/my_booking/view/widgets/booking_list.dart';
 
 class MyBookingScreen extends StatelessWidget {
@@ -18,7 +19,7 @@ class MyBookingScreen extends StatelessWidget {
             onPressed: () => Navigator.pop(context),
           ),
           title: Text(
-            "المشاريع",
+            context.tr('projects'),
             style: TextStyle(
               color: Theme.of(context).textTheme.titleLarge?.color,
               fontWeight: FontWeight.bold,
@@ -29,10 +30,10 @@ class MyBookingScreen extends StatelessWidget {
             indicatorColor: Theme.of(context).colorScheme.primary,
             labelColor: Theme.of(context).colorScheme.primary,
             unselectedLabelColor: Theme.of(context).textTheme.bodyMedium?.color,
-            tabs: const [
-              Tab(text: "غير متاحة"),
-              Tab(text: "محجوزة"),
-              Tab(text: "متاحة"),
+            tabs: [
+              Tab(text: context.tr('unavailable')),
+              Tab(text: context.tr('reserved')),
+              Tab(text: context.tr('available')),
             ],
           ),
         ),

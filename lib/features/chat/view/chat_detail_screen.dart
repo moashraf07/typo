@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/widgets/themed_widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../core/extensions/context_extensions.dart';
 import '../cubit/chat_cubit.dart';
 import '../data/models/chat_user_model.dart';
 import '../data/models/chat_message_model.dart';
@@ -100,7 +101,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                 children: [
                   const Icon(Icons.error_outline, color: Colors.white),
                   const SizedBox(width: 8),
-                  const Expanded(child: Text('فشل إرسال الرسالة')),
+                  Expanded(child: Text(context.tr('failed_to_send'))),
                   TextButton(
                     onPressed: _sendMessage,
                     child: const Text(
@@ -138,7 +139,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
               style: TextStyle(color: Theme.of(context).textTheme.titleLarge?.color, fontSize: 16),
             ),
             Text(
-              widget.user.role == 'super_admin' ? 'مدير' : 'مستخدم',
+              widget.user.role == 'super_admin' ? context.tr('manager') : context.tr('user'),
               style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color, fontSize: 12),
             ),
           ],
@@ -183,9 +184,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                                     _sendMessage();
                                   }
                                 },
-                                child: const Text(
-                                  'إعادة المحاولة',
-                                  style: TextStyle(color: Colors.white),
+                                child: Text(
+                                  context.tr('retry'),
+                                  style: const TextStyle(color: Colors.white),
                                 ),
                               ),
                           ],
@@ -240,7 +241,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                           ),
                           const SizedBox(height: 16),
                           Text(
-                            'لا توجد رسائل بعد',
+                            context.tr('no_messages'),
                             style: TextStyle(
                               color: Theme.of(context).textTheme.bodyMedium?.color,
                               fontSize: 16,
@@ -248,7 +249,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            'ابدأ المحادثة بإرسال رسالة',
+                            context.tr('start_conversation'),
                             style: TextStyle(
                               color: Theme.of(context).textTheme.bodySmall?.color,
                               fontSize: 14,
@@ -293,7 +294,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                     child: TextField(
                       controller: _messageController,
                       decoration: InputDecoration(
-                        hintText: 'اكتب رسالتك هنا...',
+                        hintText: context.tr('type_message'),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(24),
                           borderSide: BorderSide.none,

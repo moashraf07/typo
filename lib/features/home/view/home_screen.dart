@@ -1,26 +1,25 @@
-
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:flutter/material.dart';
+import 'package:real_state_app/core/extensions/context_extensions.dart';
 import 'package:real_state_app/core/theming/cubit/theme_cubit.dart';
 import 'package:real_state_app/features/category/cubit/category_cubit.dart';
 import 'package:real_state_app/features/home/cubit/project_cubit.dart';
 import 'package:real_state_app/features/home/data/models/project_model.dart';
 import 'package:real_state_app/features/home/view/widgets/apartment_card.dart';
 import 'package:real_state_app/features/home/view/widgets/app_bar_widget.dart';
-import 'package:real_state_app/features/home/view/widgets/custom_image_slider.dart';
 import 'package:real_state_app/features/home/view/widgets/property_card.dart';
-import 'package:real_state_app/features/search/cubit/search_cubit.dart';
-import 'package:real_state_app/features/search/widgets/map_price_overlay.dart';
 import 'package:real_state_app/features/home/view/widgets/stunning_slider.dart';
 import 'package:real_state_app/features/home/cubit/slider_cubit.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 
 import '../../../core/routing/routes.dart';
 import '../../../core/theming/colors.dart';
 import '../../../core/widgets/themed_widgets.dart';
 import '../../../core/widgets/shimmer_loading.dart';
-import '../../../core/constants/map_style.dart';
-import 'widgets/location_selector.dart';
+import '../data/models/project_details_model.dart' hide Category;
+import 'property_details_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -33,17 +32,45 @@ class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _searchController = TextEditingController();
   GoogleMapController? _mapController;
 
-  bool _isMapView = false;
-  bool _isUpdatingOverlays = false;
-  LatLng _currentCenter = const LatLng(24.7136, 46.6753); // Default to Riyadh
-  double _currentZoom = 12.0;
-  Set<Marker> _markers = {};
-  bool myLocationEnabled = true;
-  bool myLocationButtonEnabled = true;
-  bool _hasSearchResults = false; // Track if we have search results to display
+  LatLng _currentCenter = const LatLng(24.7136, 46.6753); // Riyadh
   String _currentLocationName = '';
+  bool _isMapView = false;
+  
+  // Map search properties
+  List<ProjectModel> _searchedProjects = [];
+  bool _isSearching = false;
+  String _errorMessage = '';
+  ProjectModel? _selectedProject;
 
-  String _getSelectedLocationName() => _currentLocationName;
+  String _getSelectedLocationName() => _currentLocationName.isEmpty 
+      ? context.tr('riyadh') 
+      : _currentLocationName;
+
+  // Convert ProjectModel to ProjectDetails
+  ProjectDetails _convertToProjectDetails(ProjectModel project) {
+    return ProjectDetails(
+      id: project.id,
+      name: project.name,
+      description: project.description,
+      details: project.details,
+      areaSqFt: project.areaSqFt,
+      bedrooms: project.bedrooms,
+      bathrooms: project.bathrooms,
+      safetyRating: project.safetyRating,
+      location: project.location,
+      latitude: project.latitude,
+      longitude: project.longitude,
+      price: project.price.toString(),
+      image: project.image,
+      videos: project.videos,
+      additionalImages: project.additionalImages,
+      categoryId: project.categoryId,
+      createdAt: project.createdAt,
+      updatedAt: project.updatedAt,
+      userId: project.userId,
+       additionalDetails: [], services: [],
+    );
+  }
 
   Map<String, dynamic> _getProjectArguments(ProjectModel project) {
     return {
@@ -84,13 +111,11 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       context.read<SliderCubit>().loadSliders();
     } catch (_) {}
-    context.read<MapSearchCubit>().setContext(context);
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Reload projects when returning to the screen
     final state = context.watch<ProjectCubit>().state;
     if (state is! ProjectLoaded) {
       context.read<ProjectCubit>().loadProjects();
@@ -99,108 +124,159 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
-    _isUpdatingOverlays = false; // Prevent any pending updates
     _searchController.dispose();
     _mapController?.dispose();
     super.dispose();
   }
 
-  void _toggleView() {
+  void _toggleToMapView() {
     setState(() {
-      _isMapView = !_isMapView;
+      _isMapView = true;
+      _searchedProjects = [];
+      _selectedProject = null;
+      _errorMessage = '';
+    });
+  }
+
+  void _toggleToListView() {
+    setState(() {
+      _isMapView = false;
+      _searchController.clear();
+      _searchedProjects = [];
+      _selectedProject = null;
+      _errorMessage = '';
+    });
+  }
+
+  Future<void> _searchProjectsOnMap(String query) async {
+    if (query.trim().isEmpty) return;
+
+    setState(() {
+      _isSearching = true;
+      _errorMessage = '';
+      _selectedProject = null;
     });
 
-    if (_isMapView) {
-      context.read<MapSearchCubit>().loadNearbyProjects(
-            _currentCenter.latitude,
-            _currentCenter.longitude,
-          );
-    }
-  }
+    try {
+      final url = Uri.parse(
+          'https://estates.arabcomputeresa.com/api/search?query=${Uri.encodeComponent(query)}');
+      final response = await http.get(url);
 
-
-
-  void _searchLocation(String query) {
-    if (query.isEmpty) return;
-
-    // Unfocus keyboard and trim query
-    FocusScope.of(context).unfocus();
-    final trimmedQuery = query.trim();
-
-    if (_isMapView) {
-      // Search in map view
-      final cubit = context.read<MapSearchCubit>();
-      print('🔍 Initiating map search for: $trimmedQuery');
-      
-      // Clear previous search first
-      cubit.clearSearch();
-      
-      // Perform new search
-      cubit.searchLocation(trimmedQuery).then((_) {
-        if (mounted && cubit.state.errorMessage != null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(cubit.state.errorMessage!)),
-          );
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        
+        List<ProjectModel> allProjects = [];
+        
+        if (data['results']['projects'] != null) {
+          for (var item in data['results']['projects']) {
+            allProjects.add(ProjectModel.fromJson(item));
+          }
         }
-      });
-    } else {
-      // Navigate to search results screen for list view
-      Navigator.pushNamed(
-        context,
-        Routes.searchResultsScreen,
-        arguments: trimmedQuery,
-      ).then((_) {
-        _searchController.clear();
+        
+        if (data['results']['previous_works'] != null) {
+          for (var item in data['results']['previous_works']) {
+            allProjects.add(ProjectModel.fromJson(item));
+          }
+        }
+
+        setState(() {
+          _searchedProjects = allProjects;
+          _isSearching = false;
+          
+          if (_searchedProjects.isNotEmpty && _mapController != null) {
+            _mapController!.animateCamera(
+              CameraUpdate.newLatLngZoom(
+                LatLng(_searchedProjects[0].latitude!, _searchedProjects[0].longitude!),
+                12.0,
+              ),
+            );
+          }
+        });
+
+        if (_searchedProjects.isEmpty) {
+          setState(() {
+            _errorMessage = context.tr('no_projects_found');
+          });
+        }
+      } else {
+        setState(() {
+          _isSearching = false;
+          _errorMessage = context.tr('connection_error');
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _isSearching = false;
+        _errorMessage = '${context.tr('error')}: ${e.toString()}';
       });
     }
   }
 
-  void _showProjectBottomSheet(ProjectModel project) {
+  void _showProjectDetailsSheet(ProjectModel project) {
+    setState(() {
+      _selectedProject = project;
+    });
+    
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => Container(
-        height: MediaQuery.of(context).size.height * 0.4,
-        decoration: BoxDecoration(
-          color: Theme.of(context).scaffoldBackgroundColor,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        child: Column(
-          children: [
-            Container(
-              margin: const EdgeInsets.symmetric(vertical: 10),
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.grey[300],
-                borderRadius: BorderRadius.circular(2),
+      builder: (context) => DraggableScrollableSheet(
+        initialChildSize: 0.6,
+        minChildSize: 0.4,
+        maxChildSize: 0.9,
+        expand: false,
+        builder: (context, scrollController) => Container(
+          decoration: BoxDecoration(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Column(
+            children: [
+              Container(
+                margin: const EdgeInsets.symmetric(vertical: 12),
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+              
+              Expanded(
+                child: ListView(
+                  controller: scrollController,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   children: [
-                    if (project.image != null)
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: Image.network(
-                          'https://estates.arabcomputeresa.com/storage/${project.image}',
-                          height: 150,
-                          width: double.infinity,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) {
-                            return Container(
-                              height: 150,
-                              color: Colors.grey[300],
-                              child: const Icon(Icons.image, size: 50),
-                            );
-                          },
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: Image.network(
+                        'https://estates.arabcomputeresa.com/storage/${project.image}',
+                        height: 200,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) => Container(
+                          height: 200,
+                          color: Colors.grey.shade200,
+                          child: const Icon(Icons.image_not_supported, size: 50),
                         ),
                       ),
-                    const SizedBox(height: 15),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        const Icon(Icons.star, color: Color(0xFFFFC107), size: 20),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${(project.safetyRating / 2).toStringAsFixed(1)}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 16,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
                     Text(
                       project.name,
                       style: const TextStyle(
@@ -209,78 +285,269 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       textAlign: TextAlign.right,
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 4),
+                    Text(
+                      project.location,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.grey.shade600,
+                      ),
+                      textAlign: TextAlign.right,
+                    ),
+                    const SizedBox(height: 16),
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          '${project.price} ر.س',
-                          style: TextStyle(
-                            fontSize: 18,
+                          '${project.price} ${context.tr('sar')}',
+                          style: const TextStyle(
+                            fontSize: 24,
                             fontWeight: FontWeight.bold,
-                            color: ColorsManager.mainBlue,
                           ),
                         ),
                       ],
                     ),
+                    const SizedBox(height: 24),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).cardColor,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: [
+                          _buildSpecItem(Icons.bed, '${project.bedrooms} ${context.tr('rooms')}'),
+                          Container(width: 1, height: 30, color: Theme.of(context).dividerColor),
+                          _buildSpecItem(Icons.bathtub, '${project.bathrooms} ${context.tr('bathrooms')}'),
+                          Container(width: 1, height: 30, color: Theme.of(context).dividerColor),
+                          _buildSpecItem(Icons.square_foot, '${project.areaSqFt}'),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    Text(
+                      context.tr('description'),
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      textAlign: TextAlign.right,
+                    ),
                     const SizedBox(height: 8),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        const Icon(Icons.location_on, size: 16),
-                        const SizedBox(width: 4),
-                        Text(project.location ?? 'غير محدد'),
-                      ],
+                    Text(
+                      project.description,
+                      style: TextStyle(
+                        fontSize: 15,
+                        height: 1.6,
+                        color: Colors.grey.shade700,
+                      ),
+                      textAlign: TextAlign.right,
                     ),
-                    const SizedBox(height: 15),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        _buildInfoChip(
-                          Icons.bathtub_outlined,
-                          '${project.bathrooms}',
-                        ),
-                        _buildInfoChip(
-                          Icons.bed_outlined,
-                          '${project.bedrooms}',
-                        ),
-                        _buildInfoChip(
-                          Icons.square_foot,
-                          '${project.areaSqFt}',
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 24),
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
                         onPressed: () {
                           Navigator.pop(context);
-                          Navigator.pushNamed(
+                          // Navigate to PropertyDetailsScreen with ProjectDetails object
+                          Navigator.push(
                             context,
-                            Routes.propertyDetailsScreen,
-                            arguments: _getProjectArguments(project),
+                            MaterialPageRoute(
+                              builder: (context) => PropertyDetailsScreen(
+                                project: _convertToProjectDetails(project),
+                              ),
+                            ),
                           );
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: ColorsManager.mainBlue,
-                          padding: const EdgeInsets.symmetric(vertical: 15),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        child: const Text(
-                          'عرض التفاصيل',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
+                        child: Text(
+                          context.tr('view_details'),
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                         ),
                       ),
                     ),
+                    const SizedBox(height: 24),
                   ],
                 ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSpecItem(IconData icon, String label) {
+    return Row(
+      children: [
+        Icon(icon, size: 20, color: Colors.grey.shade600),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 14,
+            color: Colors.grey.shade700,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Map<String, List<ProjectModel>> _groupProjectsByLocation() {
+    Map<String, List<ProjectModel>> grouped = {};
+    
+    for (var project in _searchedProjects) {
+      if (project.latitude == null || project.longitude == null) continue;
+      String key = '${project.latitude},${project.longitude}';
+      if (!grouped.containsKey(key)) {
+        grouped[key] = [];
+      }
+      grouped[key]!.add(project);
+    }
+    
+    return grouped;
+  }
+
+  void _showMultipleProjectsSheet(List<ProjectModel> projects) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Container(
+        height: MediaQuery.of(context).size.height * 0.6,
+        decoration: BoxDecoration(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: Column(
+          children: [
+            Container(
+              margin: const EdgeInsets.symmetric(vertical: 12),
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.grey.shade300,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '${projects.length} ${context.tr('projects_in_location')}',
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(),
+            Expanded(
+              child: ListView.separated(
+                padding: const EdgeInsets.all(20),
+                itemCount: projects.length,
+                separatorBuilder: (context, index) => const SizedBox(height: 12),
+                itemBuilder: (context, index) {
+                  final project = projects[index];
+                  return GestureDetector(
+                    onTap: () {
+                      Navigator.pop(context);
+                      _showProjectDetailsSheet(project);
+                    },
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).cardColor,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Theme.of(context).dividerColor),
+                      ),
+                      child: Row(
+                        children: [
+                          ClipRRect(
+                            borderRadius: const BorderRadius.horizontal(
+                              left: Radius.circular(12),
+                            ),
+                            child: Image.network(
+                              'https://estates.arabcomputeresa.com/storage/${project.image}',
+                              width: 100,
+                              height: 100,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) => Container(
+                                width: 100,
+                                height: 100,
+                                color: Colors.grey.shade200,
+                                child: const Icon(Icons.image_not_supported),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    children: [
+                                      const Icon(Icons.star, color: Color(0xFFFFC107), size: 16),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        '${(project.safetyRating / 2).toStringAsFixed(1)}',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    project.name,
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.right,
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    project.location,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.grey.shade600,
+                                    ),
+                                    textAlign: TextAlign.right,
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    '${project.price} ${context.tr('sar')}',
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
           ],
@@ -289,260 +556,282 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildInfoChip(IconData icon, String text) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Theme.of(context).dividerColor),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            text,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-          ),
-          const SizedBox(width: 4),
-          Icon(icon, size: 18),
-        ],
-      ),
-    );
-  }
-void _fitMarkersInView(List<ProjectModel> projects) {
-  if (projects.isEmpty || _mapController == null) return;
-
-  try {
-    // Find first project with valid coordinates
-    final firstValidProject = projects.firstWhere(
-      (project) => project.latitude != null && project.longitude != null,
-      orElse: () => projects.first,
-    );
-
-    if (firstValidProject.latitude == null || firstValidProject.longitude == null) {
-      return; // No valid coordinates to work with
-    }
-
-    double minLat = firstValidProject.latitude!;
-    double maxLat = firstValidProject.latitude!;
-    double minLng = firstValidProject.longitude!;
-    double maxLng = firstValidProject.longitude!;
-
-    for (var project in projects) {
-      final lat = project.latitude;
-      final lng = project.longitude;
-      
-      if (lat != null && lng != null) {
-        if (lat < minLat) minLat = lat;
-        if (lat > maxLat) maxLat = lat;
-        if (lng < minLng) minLng = lng;
-        if (lng > maxLng) maxLng = lng;
-      }
-    }
-
-    // Add padding to bounds
-    final latPadding = (maxLat - minLat) * 0.1;
-    final lngPadding = (maxLng - minLng) * 0.1;
-
-    final bounds = LatLngBounds(
-      southwest: LatLng(minLat - latPadding, minLng - lngPadding),
-      northeast: LatLng(maxLat + latPadding, maxLng + lngPadding),
-    );
-
-    _mapController!.animateCamera(
-      CameraUpdate.newLatLngBounds(bounds, 50),
-    );
-    print('✅ Map bounds adjusted to fit ${projects.length} projects');
-  } catch (e) {
-    print('⚠️ Error fitting markers in view: $e');
-  }
-}
-
-  void clearSearch() {
-    _searchController.clear();
-    context.read<MapSearchCubit>().clearSearch();
-    setState(() {}); // Update UI
-  }
-
-  bool isUpdatingOverlays = false;
-  Future<void> updatePriceOverlayPositions() async {
-    // Prevent multiple simultaneous updates
-    if (isUpdatingOverlays || !mounted || _mapController == null) return;
+  Set<Marker> _buildMarkers() {
+    final groupedProjects = _groupProjectsByLocation();
+    Set<Marker> markers = {};
     
-    try {
-      isUpdatingOverlays = true;
+    groupedProjects.forEach((locationKey, projects) {
+      final firstProject = projects.first;
+      if (firstProject.latitude == null || firstProject.longitude == null) return;
       
-      final state = context.read<MapSearchCubit>().state;
-      if (state.projects.isEmpty) return;
-
-      final Map<dynamic, Offset> computedPositions = {};
+      final hasMultiple = projects.length > 1;
       
-      // Process all projects in parallel
-      await Future.wait(
-        state.projects.map((project) async {
-          if (project == null || 
-              project.latitude == null || 
-              project.longitude == null || 
-              project.id == null || 
-              !mounted) {
-            return;
-          }
-
-          try {
-            final screenPosition = await _mapController!.getScreenCoordinate(
-              LatLng(project.latitude!, project.longitude!),
-            );
-
-            if (!mounted) return;
-
-            computedPositions[project.id] = Offset(
-              screenPosition.x.toDouble(),
-              screenPosition.y.toDouble(),
-            );
-          } catch (e) {
-            print('Error updating price overlay position: $e');
-          }
-        }),
+      markers.add(
+        Marker(
+          markerId: MarkerId(locationKey),
+          position: LatLng(firstProject.latitude!, firstProject.longitude!),
+          onTap: () {
+            if (hasMultiple) {
+              _showMultipleProjectsSheet(projects);
+            } else {
+              _showProjectDetailsSheet(firstProject);
+            }
+          },
+          icon: BitmapDescriptor.defaultMarkerWithHue(
+            _selectedProject?.id == firstProject.id 
+                ? BitmapDescriptor.hueBlue 
+                : BitmapDescriptor.hueRed,
+          ),
+        ),
       );
-
-      if (!mounted) return;
-
-      // Apply all updates at once
-      setState(() {
-        computedPositions.forEach((id, offset) {
-          if (mounted) {
-            context.read<MapSearchCubit>().updateOverlayPosition(id, offset);
-          }
-        });
-      });
-    } finally {
-      if (mounted) {
-        isUpdatingOverlays = false;
-      }
-    }
+    });
+    
+    return markers;
   }
-
 
   @override
   Widget build(BuildContext context) {
     return ThemedScaffold(
       body: BlocBuilder<ThemeCubit, ThemeState>(
         builder: (context, themeState) {
-          return Stack(
-            children: [
-              _isMapView ? buildMapView() : this.buildListView(),
-              
-              // Search bar for map view
-              if (_isMapView)
-                Positioned(
-                  top: MediaQuery.of(context).padding.top + 10,
-                  left: 16,
-                  right: 16,
-                  child: Row(
-                    children: [
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.1),
-                              blurRadius: 8,
-                            ),
-                          ],
-                        ),
-                        child: IconButton(
-                          icon: const Icon(Icons.arrow_back),
-                          onPressed: _toggleView,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(12),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withOpacity(0.1),
-                                blurRadius: 8,
-                              ),
-                            ],
-                          ),
-                          child: TextField(
-                            controller: _searchController,
-                            decoration: InputDecoration(
-                              hintText: 'ابحث عن موقع أو مشروع',
-                              border: InputBorder.none,
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 12,
-                              ),
-                              suffixIcon: _searchController.text.isNotEmpty
-                                  ? IconButton(
-                                      icon: const Icon(Icons.clear),
-                                      onPressed: clearSearch,
-                                    )
-                                  : null,
-                            ),
-                            textAlign: TextAlign.right,
-                            onSubmitted: _searchLocation,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.1),
-                              blurRadius: 8,
-                            ),
-                          ],
-                        ),
-                        child: IconButton(
-                          icon: const Icon(Icons.tune),
-                          onPressed: () {
-                            // Show filters dialog
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              
-              // Toggle view button
-              if (!_isMapView)
-                Positioned(
-                  bottom: 30,
-                  right: 20,
-                  child: FloatingActionButton.extended(
-                    onPressed: _toggleView,
-                    backgroundColor: ColorsManager.mainBlue,
-                    icon: const Icon(
-                      Icons.map,
-                      color: Colors.white,
-                    ),
-                    label: const Text(
-                      'الخريطة',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          );
+          return _isMapView ? _buildMapView() : _buildListView();
         },
       ),
     );
   }
 
-  Widget buildListView() {
+  Widget _buildMapView() {
+    return Stack(
+      children: [
+        GoogleMap(
+          initialCameraPosition: CameraPosition(
+            target: _currentCenter,
+            zoom: 12.0,
+          ),
+          onMapCreated: (controller) {
+            setState(() {
+              _mapController = controller;
+            });
+          },
+          markers: _buildMarkers(),
+          myLocationEnabled: true,
+          myLocationButtonEnabled: true,
+          zoomControlsEnabled: false,
+          mapToolbarEnabled: false,
+        ),
+
+        // Top Search Bar
+        Positioned(
+          top: MediaQuery.of(context).padding.top + 8,
+          left: 16,
+          right: 16,
+          child: Row(
+            children: [
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.1),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: IconButton(
+                  icon: const Icon(Icons.arrow_back),
+                  onPressed: _toggleToListView,
+                ),
+              ),
+              
+              const SizedBox(width: 12),
+              
+              Expanded(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(30),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.1),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: TextField(
+                    controller: _searchController,
+                    textAlign: TextAlign.right,
+                    decoration: InputDecoration(
+                      hintText: context.tr('search_by_location'),
+                      hintStyle: TextStyle(color: Colors.grey.shade400),
+                      prefixIcon: const Icon(Icons.search, color: Colors.grey),
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 14,
+                      ),
+                    ),
+                    onSubmitted: _searchProjectsOnMap,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Bottom Preview Card
+        if (_selectedProject != null)
+          Positioned(
+            bottom: 100,
+            left: 16,
+            right: 16,
+            child: GestureDetector(
+              onTap: () => _showProjectDetailsSheet(_selectedProject!),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Theme.of(context).cardColor,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.15),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: const BorderRadius.horizontal(
+                        left: Radius.circular(16),
+                      ),
+                      child: Image.network(
+                        'https://estates.arabcomputeresa.com/storage/${_selectedProject!.image}',
+                        width: 120,
+                        height: 140,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) => Container(
+                          width: 120,
+                          height: 140,
+                          color: Colors.grey.shade200,
+                          child: const Icon(Icons.image_not_supported),
+                        ),
+                      ),
+                    ),
+                    
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                const Icon(Icons.star, color: Color(0xFFFFC107), size: 16),
+                                const SizedBox(width: 4),
+                                Text(
+                                  '${(_selectedProject!.safetyRating / 2).toStringAsFixed(1)}',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              _selectedProject!.name,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.right,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              _selectedProject!.location,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey.shade600,
+                              ),
+                              textAlign: TextAlign.right,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              '${_selectedProject!.price} ${context.tr('sar')}',
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+        // Results Counter
+        if (_searchedProjects.isNotEmpty && !_isSearching)
+          Positioned(
+            bottom: 24,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.black87,
+                  borderRadius: BorderRadius.circular(25),
+                ),
+                child: Text(
+                  '${_searchedProjects.length} ${context.tr('results')}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+        // Loading Indicator
+        if (_isSearching)
+          Container(
+            color: Colors.black.withOpacity(0.3),
+            child: Center(
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const CircularProgressIndicator(),
+                      const SizedBox(height: 16),
+                      Text(context.tr('searching')),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildListView() {
     return CustomScrollView(
       slivers: [
         const SliverToBoxAdapter(child: SizedBox(height: 70)),
@@ -555,7 +844,6 @@ void _fitMarkersInView(List<ProjectModel> projects) {
                   _currentCenter = location;
                   _currentLocationName = locationName;
                 });
-                // Load projects for the selected location
                 context.read<ProjectCubit>().loadProjects(
                   latitude: location.latitude,
                   longitude: location.longitude,
@@ -574,32 +862,16 @@ void _fitMarkersInView(List<ProjectModel> projects) {
                 Expanded(
                   child: TextFormField(
                     controller: _searchController,
-                    onTap: () {
-                      Navigator.pushNamed(
-                        context,
-                        Routes.searchResultsScreen,
-                        arguments: _searchController.text,
-                      ).then((_) {
-                        _searchController.clear();
-                      });
-                    },
+                    onTap: _toggleToMapView,
                     readOnly: true,
                     decoration: InputDecoration(
                       prefixIcon: const Icon(Icons.search, size: 30),
-                      hintText: 'البحث عن المشاريع',
+                      hintText: context.tr('search_by_location'),
                       hintStyle: const TextStyle(color: Colors.grey),
                       suffixIcon: IconButton(
-                      onPressed: () {
-                        setState(() {
-                          _isMapView = true;
-                        });
-                        context.read<MapSearchCubit>().loadNearbyProjects(
-                          _currentCenter.latitude,
-                          _currentCenter.longitude,
-                        );
-                      },
-                      icon: const Icon(Icons.map_outlined, size: 24),
-                    ),
+                        onPressed: _toggleToMapView,
+                        icon: const Icon(Icons.map_outlined, size: 24),
+                      ),
                       filled: true,
                       fillColor: Theme.of(context).cardColor,
                       enabledBorder: OutlineInputBorder(
@@ -622,7 +894,6 @@ void _fitMarkersInView(List<ProjectModel> projects) {
           ),
         ),
         const SliverToBoxAdapter(child: SizedBox(height: 15)),
-        // Removed duplicate slider
         const SliverToBoxAdapter(
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 0),
@@ -630,8 +901,21 @@ void _fitMarkersInView(List<ProjectModel> projects) {
           ),
         ),
         const SliverToBoxAdapter(child: SizedBox(height: 15)),
-        SliverToBoxAdapter(
-          child: Padding(
+        _buildCategoriesSection(),
+        const SliverToBoxAdapter(child: SizedBox(height: 15)),
+        _buildNearbyProjectsSection(),
+        const SliverToBoxAdapter(child: SizedBox(height: 25)),
+        _buildAllProjectsSection(),
+        const SliverToBoxAdapter(child: SizedBox(height: 100)),
+      ],
+    );
+  }
+
+  Widget _buildCategoriesSection() {
+    return SliverToBoxAdapter(
+      child: Column(
+        children: [
+          Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20.0),
             child: Row(
               children: [
@@ -640,7 +924,7 @@ void _fitMarkersInView(List<ProjectModel> projects) {
                     Navigator.pushNamed(context, Routes.categoryScreen);
                   },
                   child: Text(
-                    'مشاهدة الكل',
+                    context.tr('view_all'),
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -649,17 +933,15 @@ void _fitMarkersInView(List<ProjectModel> projects) {
                   ),
                 ),
                 const Spacer(),
-                const Text(
-                  'الفئات',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                Text(
+                  context.tr('categories'),
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
           ),
-        ),
-        const SliverToBoxAdapter(child: SizedBox(height: 8)),
-        SliverToBoxAdapter(
-          child: SizedBox(
+          const SizedBox(height: 8),
+          SizedBox(
             height: 50,
             child: BlocBuilder<CategoryCubit, CategoryState>(
               builder: (context, state) {
@@ -706,33 +988,33 @@ void _fitMarkersInView(List<ProjectModel> projects) {
               },
             ),
           ),
-        ),
-        const SliverToBoxAdapter(child: SizedBox(height: 15)),
-        SliverToBoxAdapter(
-          child: Padding(
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNearbyProjectsSection() {
+    return SliverToBoxAdapter(
+      child: Column(
+        children: [
+          Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20.0),
             child: Row(
               children: [
                 TextButton(
                   onPressed: () {
-                    // Load nearby projects and navigate
                     context.read<ProjectCubit>().loadProjects(
                       latitude: _currentCenter.latitude,
                       longitude: _currentCenter.longitude,
                       radius: 10,
                     );
                     Navigator.pushNamed(
-                      context, 
-                      Routes.projectsNearYourLocationScreen,
-                      arguments: {
-                        'latitude': _currentCenter.latitude,
-                        'longitude': _currentCenter.longitude,
-                        'locationName': _currentLocationName,
-                      },
+                      context,
+                      Routes.propertyDetailsScreen,
                     );
                   },
                   child: Text(
-                    'مشاهدة الكل',
+                    context.tr('view_all'),
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -742,31 +1024,27 @@ void _fitMarkersInView(List<ProjectModel> projects) {
                 ),
                 const Spacer(),
                 Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    const SizedBox(height: 9),
-                    const Text(
-                      'مشاريع بالقرب من موقعك',
-                      style:
-                          TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    Text(
+                      context.tr('nearby_projects'),
+                      style: const TextStyle(
+                          fontSize: 18, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 5),
                     BlocBuilder<ProjectCubit, ProjectState>(
                       builder: (context, state) {
                         if (state is ProjectLoaded) {
                           return Text(
-                            '${state.projects.length} مشروع في ${_getSelectedLocationName()}',
+                            '${state.projects.length} ${context.tr('projects_in')} ${_getSelectedLocationName()}',
                             style: const TextStyle(
-                              fontSize: 13, 
-                              fontWeight: FontWeight.normal
-                            ),
+                                fontSize: 13, fontWeight: FontWeight.normal),
                           );
                         }
-                        return const Text(
-                          'اختر موقعك لعرض المشاريع القريبة',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.normal
-                          ),
+                        return Text(
+                          context.tr('select_location'),
+                          style: const TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.normal),
                         );
                       },
                     ),
@@ -775,27 +1053,22 @@ void _fitMarkersInView(List<ProjectModel> projects) {
               ],
             ),
           ),
-        ),
-        const SliverToBoxAdapter(child: SizedBox(height: 9)),
-        SliverToBoxAdapter(
-          child: SizedBox(
+          const SizedBox(height: 9),
+          SizedBox(
             height: 340,
             child: BlocBuilder<ProjectCubit, ProjectState>(
               builder: (context, state) {
                 if (state is ProjectLoading) {
-                  return SizedBox(
-                    height: 340,
-                    child: ListView.builder(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 15),
-                      itemCount: 3, // Show 3 shimmer items
-                      itemBuilder: (context, index) {
-                        return const Padding(
-                          padding: EdgeInsets.only(right: 10),
-                          child: PropertyCardShimmer(),
-                        );
-                      },
-                    ),
+                  return ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 15),
+                    itemCount: 3,
+                    itemBuilder: (context, index) {
+                      return const Padding(
+                        padding: EdgeInsets.only(right: 10),
+                        child: PropertyCardShimmer(),
+                      );
+                    },
                   );
                 }
 
@@ -814,10 +1087,13 @@ void _fitMarkersInView(List<ProjectModel> projects) {
                         padding: const EdgeInsets.only(right: 10),
                         child: GestureDetector(
                           onTap: () {
-                            Navigator.pushNamed(
+                            Navigator.push(
                               context,
-                              Routes.propertyDetailsScreen,
-                              arguments: _getProjectArguments(project),
+                              MaterialPageRoute(
+                                builder: (context) => PropertyDetailsScreen(
+                                  project: _convertToProjectDetails(project),
+                                ),
+                              ),
                             );
                           },
                           child: PropertyCard(project: project),
@@ -831,17 +1107,26 @@ void _fitMarkersInView(List<ProjectModel> projects) {
               },
             ),
           ),
-        ),
-        const SliverToBoxAdapter(child: SizedBox(height: 25)),
-        SliverToBoxAdapter(
-          child: Padding(
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAllProjectsSection() {
+    return SliverToBoxAdapter(
+      child: Column(
+        children: [
+          Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20.0),
             child: Row(
               children: [
                 TextButton(
-                  onPressed: () {},
+                  onPressed: () {
+                    context.read<ProjectCubit>().loadProjects();
+                    Navigator.pushNamed(context, Routes.propertyDetailsScreen);
+                  },
                   child: Text(
-                    'مشاهدة الكل',
+                    context.tr('view_all'),
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -850,237 +1135,61 @@ void _fitMarkersInView(List<ProjectModel> projects) {
                   ),
                 ),
                 const Spacer(),
-                const Text(
-                  'كل المشاريع ',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                Text(
+                  context.tr('all_projects'),
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
           ),
-        ),
-        const SliverToBoxAdapter(child: SizedBox(height: 10)),
-        BlocBuilder<ProjectCubit, ProjectState>(
-          builder: (context, state) {
-            if (state is ProjectLoading) {
-              return const SliverToBoxAdapter(
-                child: Center(child: CircularProgressIndicator()),
-              );
-            }
+          const SizedBox(height: 10),
+          BlocBuilder<ProjectCubit, ProjectState>(
+            builder: (context, state) {
+              if (state is ProjectLoading) {
+                return const Center(child: CircularProgressIndicator());
+              }
 
-            if (state is ProjectError) {
-              return SliverToBoxAdapter(
-                child: Center(child: Text(state.message)),
-              );
-            }
+              if (state is ProjectError) {
+                return Center(child: Text(state.message));
+              }
 
-            if (state is ProjectLoaded) {
-              if (state.projects.isEmpty) {
-                return const SliverToBoxAdapter(
-                  child: Center(child: Text('لا توجد مشاريع متاحة')),
+              if (state is ProjectLoaded) {
+                if (state.projects.isEmpty) {
+                  return Center(child: Text(context.tr('no_projects')));
+                }
+
+                return ListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(horizontal: 15),
+                  itemCount: state.projects.length,
+                  itemBuilder: (context, index) {
+                    final project = state.projects[index];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 15),
+                      child: GestureDetector(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => PropertyDetailsScreen(
+                                project: _convertToProjectDetails(project),
+                              ),
+                            ),
+                          );
+                        },
+                        child: ApartmentCard(project: project),
+                      ),
+                    );
+                  },
                 );
               }
 
-              return SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: 15),
-                sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) {
-                      final project = state.projects[index];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 15),
-                        child: GestureDetector(
-                          onTap: () {
-                            Navigator.pushNamed(
-                              context,
-                              Routes.propertyDetailsScreen,
-                              arguments: _getProjectArguments(project),
-                            );
-                          },
-                          child: ApartmentCard(project: project),
-                        ),
-                      );
-                    },
-                    childCount: state.projects.length,
-                  ),
-                ),
-              );
-            }
-
-            return const SliverToBoxAdapter(child: SizedBox());
-          },
-        ),
-        const SliverToBoxAdapter(child: SizedBox(height: 100)),
-      ],
-    );
-  }
-
-  Widget buildMapView() {
-    return BlocConsumer<MapSearchCubit, MapSearchState>(
-      listener: (context, state) {
-        print('🔄 State update: ${state.projects.length} projects');
-        
-        if (state.projects.isNotEmpty && _mapController != null) {
-          _fitMarkersInView(state.projects);
-          
-          // Apply custom map style when map is ready
-          _mapController!.setMapStyle(mapStyle);
-        }
-
-        if (state.searchedLocation != null && _mapController != null) {
-          _mapController!.animateCamera(
-            CameraUpdate.newLatLngZoom(state.searchedLocation!, 15),
-          );
-        }
-
-        if (state.errorMessage != null && state.errorMessage!.isNotEmpty) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(state.errorMessage!)),
-          );
-        }
-      },
-      builder: (context, state) {
-        final hasResults = state.hasSearchResults;
-        final screenHeight = MediaQuery.of(context).size.height;
-        
-        return Stack(
-          children: [
-            // Map (with reduced height when results are showing)
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: hasResults ? screenHeight * 0.6 : screenHeight,
-              child: Stack(
-                children: [
-                  GoogleMap(
-                    initialCameraPosition: CameraPosition(
-                      target: _currentCenter,
-                      zoom: _currentZoom,
-                    ),
-                    onMapCreated: (controller) async {
-                      if (!mounted) return;
-                      setState(() {
-                        _mapController = controller;
-                      });
-                      
-                      // Apply map style with a slight delay to prevent freezing
-                      await Future.delayed(const Duration(milliseconds: 100));
-                      if (!mounted) return;
-                      
-                      try {
-                        await controller.setMapStyle(mapStyle);
-                        if (mounted) {
-                          updatePriceOverlayPositions();
-                        }
-                      } catch (e) {
-                        print('Error setting map style: $e');
-                      }
-                    },
-                    markers: const {}, // We don't use markers anymore
-                    onCameraMove: (position) {
-                      _currentCenter = position.target;
-                      _currentZoom = position.zoom;
-                      updatePriceOverlayPositions();
-                    },
-                    myLocationEnabled: myLocationEnabled,
-                    myLocationButtonEnabled: myLocationButtonEnabled,
-                    zoomControlsEnabled: false,
-                    mapToolbarEnabled: false,
-                    compassEnabled: true,
-                  ),
-                  // Price overlays
-          ...state.projects
-            .where((project) => 
-              project.latitude != null && 
-              project.longitude != null)
-                      .map((project) {
-                    return MapPriceOverlay(
-                      price: project.price.toString(),
-                      position: const Offset(0, 0), // This will be updated by the map controller
-                      onTap: () => _showProjectBottomSheet(project),
-                      isSelected: state.selectedProject?.id == project.id,
-                    );
-                  }).toList(),
-                ],
-              ),
-            ),
-
-            // Loading indicator
-            if (state.isLoading || state.isSearching)
-              const Center(child: CircularProgressIndicator()),
-
-            // Search results catalog
-            if (hasResults)
-              Positioned(
-                left: 0,
-                right: 0,
-                top: screenHeight * 0.6 - 20, // Overlap slightly with map
-                bottom: 0,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).scaffoldBackgroundColor,
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(20),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
-                        blurRadius: 10,
-                        offset: const Offset(0, -5),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    children: [
-                      // Pull handle
-                      Container(
-                        margin: const EdgeInsets.symmetric(vertical: 10),
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: Colors.grey[300],
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                      // Results count
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        child: Text(
-                          '${state.projects.length} Results Found',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      // Results list
-                      Expanded(
-                        child: ListView.builder(
-                          padding: const EdgeInsets.all(16),
-                          itemCount: state.projects.length,
-                          itemBuilder: (context, index) {
-                            final project = state.projects[index];
-                            return PropertyCard(
-                              project: project,
-                              onTap: () {
-                                Navigator.pushNamed(
-                                  context,
-                                  'propertyDetailsScreen',
-                                  arguments: _getProjectArguments(project),
-                                );
-                              },
-                            );
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        );
-      },
+              return const SizedBox();
+            },
+          ),
+        ],
+      ),
     );
   }
 }
-

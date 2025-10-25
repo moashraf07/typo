@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:real_state_app/core/di/dependency_injection.dart';
+import 'package:real_state_app/core/localization/cubit/locale_cubit.dart';
 import 'package:real_state_app/features/chat/cubit/chat_cubit.dart';
 import 'package:real_state_app/features/chat/view/chat_screen.dart';
 import 'package:real_state_app/features/favourites/view/favorite_screen.dart';
@@ -44,12 +45,13 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      key: scaffoldKey,
-      bottomNavigationBar: BottomNavigation(
-        onTap: onItemTapped,
-        selectedIndex: selectedIndex,
-      ),
-      body: screens.elementAt(selectedIndex),
-    );
+        key: scaffoldKey,
+        bottomNavigationBar: BottomNavigation(
+          onTap: onItemTapped,
+          selectedIndex: selectedIndex,
+        ),
+        body: screens.elementAt(selectedIndex),
+      );
+    
   }
 }

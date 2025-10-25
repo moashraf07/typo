@@ -67,8 +67,9 @@ class FavoritesRepository {
 
   Future<void> removeFavorite(int userId, int projectId) async {
     try {
-      final response = await _dio.delete('$_basePath/$projectId', data: {
+      final response = await _dio.delete('$_basePath/remove', data: {
         'user_id': userId,
+        'project_id': projectId,
       });
       if (response.statusCode == 200 || response.statusCode == 201) {
         return;

@@ -54,7 +54,7 @@ class _MyProjectCardState extends State<MyProjectCard> {
       final cubit = context.read<FavoritesCubit>();
       final userId = await SharedPreferencesHelper.getUserId();
       if (_isFavourite) {
-        await cubit.removeFavorite(userId, widget.projectId);
+        await cubit.removeFavorite(widget.projectId);
       } else {
         await cubit.addFavorite(userId, widget.projectId);
       }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:real_state_app/core/extensions/context_extensions.dart';
 import '../../../../core/theming/colors.dart';
 import '../../cubit/project_cubit.dart';
 
@@ -19,36 +20,36 @@ class LocationSelector extends StatefulWidget {
 class _LocationSelectorState extends State<LocationSelector> {
   final List<Map<String, dynamic>> _countries = [
     {
-      'name': 'المملكة العربية السعودية',
+      'key': 'saudi_arabia',
       'cities': [
-        {'name': 'الرياض', 'latLng': const LatLng(24.7136, 46.6753)},
-        {'name': 'جدة', 'latLng': const LatLng(21.5433, 39.1728)},
-        {'name': 'الدمام', 'latLng': const LatLng(26.3927, 49.9777)},
-        {'name': 'مكة', 'latLng': const LatLng(21.3891, 39.8579)},
-        {'name': 'المدينة المنورة', 'latLng': const LatLng(24.4672, 39.6139)},
-        {'name': 'الطائف', 'latLng': const LatLng(21.2687, 40.4158)},
+        {'key': 'riyadh', 'latLng': const LatLng(24.7136, 46.6753)},
+        {'key': 'jeddah', 'latLng': const LatLng(21.5433, 39.1728)},
+        {'key': 'dammam', 'latLng': const LatLng(26.3927, 49.9777)},
+        {'key': 'mecca', 'latLng': const LatLng(21.3891, 39.8579)},
+        {'key': 'medina', 'latLng': const LatLng(24.4672, 39.6139)},
+        {'key': 'taif', 'latLng': const LatLng(21.2687, 40.4158)},
       ],
     },
     {
-      'name': 'الإمارات العربية المتحدة',
+      'key': 'uae',
       'cities': [
-        {'name': 'دبي', 'latLng': const LatLng(25.2048, 55.2708)},
-        {'name': 'أبو ظبي', 'latLng': const LatLng(24.4539, 54.3773)},
-        {'name': 'الشارقة', 'latLng': const LatLng(25.3463, 55.4209)},
+        {'key': 'dubai', 'latLng': const LatLng(25.2048, 55.2708)},
+        {'key': 'abu_dhabi', 'latLng': const LatLng(24.4539, 54.3773)},
+        {'key': 'sharjah', 'latLng': const LatLng(25.3463, 55.4209)},
       ],
     },
     {
-      'name': 'قطر',
+      'key': 'qatar',
       'cities': [
-        {'name': 'الدوحة', 'latLng': const LatLng(25.2854, 51.5310)},
-        {'name': 'الوكرة', 'latLng': const LatLng(25.2866, 51.6037)},
+        {'key': 'doha', 'latLng': const LatLng(25.2854, 51.5310)},
+        {'key': 'wakrah', 'latLng': const LatLng(25.2866, 51.6037)},
       ],
     },
     {
-      'name': 'البحرين',
+      'key': 'bahrain',
       'cities': [
-        {'name': 'المنامة', 'latLng': const LatLng(26.2285, 50.5860)},
-        {'name': 'المحرق', 'latLng': const LatLng(26.2721, 50.6096)},
+        {'key': 'manama', 'latLng': const LatLng(26.2285, 50.5860)},
+        {'key': 'muharraq', 'latLng': const LatLng(26.2721, 50.6096)},
       ],
     },
   ];
@@ -64,11 +65,11 @@ class _LocationSelectorState extends State<LocationSelector> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 20.0),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20.0),
           child: Text(
-            'اختر موقعك',
-            style: TextStyle(
+            context.tr('choose_location'),
+            style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
             ),
@@ -96,7 +97,7 @@ class _LocationSelectorState extends State<LocationSelector> {
                   final firstCity = country['cities'][0];
                   widget.onLocationSelected(
                     firstCity['latLng'],
-                    firstCity['name'],
+                    context.tr(firstCity['key']),
                   );
                 },
                 child: Container(
@@ -111,7 +112,7 @@ class _LocationSelectorState extends State<LocationSelector> {
                   ),
                   child: Center(
                     child: Text(
-                      country['name'],
+                      context.tr(country['key']),
                       style: TextStyle(
                         color: isSelected ? Colors.white : Colors.black87,
                         fontWeight: FontWeight.w500,
@@ -142,7 +143,7 @@ class _LocationSelectorState extends State<LocationSelector> {
                   });
                   
                   final latLng = city['latLng'] as LatLng;
-                  final cityName = city['name'] as String;
+                  final cityName = context.tr(city['key']);
                   
                   // Notify parent with location and name
                   widget.onLocationSelected(latLng, cityName);
@@ -166,7 +167,7 @@ class _LocationSelectorState extends State<LocationSelector> {
                   ),
                   child: Center(
                     child: Text(
-                      city['name'],
+                      context.tr(city['key']),
                       style: TextStyle(
                         color: isSelected ? Colors.white : Colors.black87,
                         fontWeight: FontWeight.w500,

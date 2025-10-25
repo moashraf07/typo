@@ -1,28 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import '../app_localizations.dart';
+import '../language.dart';
 
 part 'locale_state.dart';
 
 class LocaleCubit extends Cubit<LocaleState> {
-  LocaleCubit() : super(LocaleState(locale: const Locale('en'))) {
-    _loadSavedLocale();
+  LocaleCubit() : super(const LocaleState()) {
+    _init();
   }
 
-  static const String _localeKey = 'app_locale';
-
-  Future<void> _loadSavedLocale() async {
-    final prefs = await SharedPreferences.getInstance();
-    final String? languageCode = prefs.getString(_localeKey);
-    if (languageCode != null) {
-      emit(LocaleState(locale: Locale(languageCode)));
-    }
+  Future<void> _init() async {
+    await AppLocalizations.loadSavedLanguage();
+    _emitCurrentState();
   }
 
-  Future<void> changeLocale(String languageCode) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_localeKey, languageCode);
-    emit(LocaleState(locale: Locale(languageCode)));
+  void _emitCurrentState() {
+    emit(LocaleState(isArabic: AppLocalizations.isArabic()));
+  }
+
+  Future<void> toggleLanguage() async {
+    await AppLocalizations.setLanguage(!AppLocalizations.isArabic());
+    _emitCurrentState();
+  }
+
+  Future<void> setLanguage(bool isArabic) async {
+    await AppLocalizations.setLanguage(isArabic);
+    _emitCurrentState();
   }
 }

@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:real_state_app/core/di/dependency_injection.dart';
 import 'package:real_state_app/core/helpers/shared_preferences_helper.dart';
+import 'package:real_state_app/core/localization/app_localizations.dart';
 import 'package:real_state_app/core/localization/cubit/locale_cubit.dart';
 import 'package:real_state_app/core/routing/app_router.dart';
 import 'package:real_state_app/core/routing/routes.dart';
@@ -23,8 +24,10 @@ import 'package:real_state_app/features/home/cubit/project_cubit.dart';
 import 'package:real_state_app/features/my_booking/cubit/booking_cubit.dart';
 import 'package:real_state_app/features/my_previous%D9%80work/cubit/previous_works_cubit.dart';
 import 'package:real_state_app/features/profile/cubit/profile_cubit.dart';
-import 'package:real_state_app/features/search/cubit/search_cubit.dart';
 import 'package:real_state_app/features/home/cubit/slider_cubit.dart';
+
+
+
 
 
 void main() async {
@@ -39,6 +42,9 @@ void main() async {
   // Initialize dependencies
   await setupDependencies();
 
+  // Initialize localization
+  await AppLocalizations.loadSavedLanguage();
+  
   // Theme service
   final themeService = getIt<ThemeService>();
   final isDarkMode = await themeService.isDarkMode();
@@ -109,7 +115,6 @@ class MyApp extends StatelessWidget {
             BlocProvider(create: (_) => getIt<BookingCubit>(), lazy: false),
             BlocProvider(create: (_) => getIt<ProfileCubit>(), lazy: false),
             BlocProvider(create: (_) => getIt<FavoritesCubit>(), lazy: false),
-            BlocProvider(create: (_) => getIt<MapSearchCubit>()),
             BlocProvider(create: (_) => getIt<ThemeCubit>(), lazy: false),
             BlocProvider(create: (_) => getIt<LocaleCubit>(), lazy: false),
           ],
@@ -117,24 +122,21 @@ class MyApp extends StatelessWidget {
             builder: (context, themeState) {
               return BlocBuilder<LocaleCubit, LocaleState>(
                 builder: (context, localeState) {
-                  return MaterialApp(
-                    debugShowCheckedModeBanner: false,
-                    builder: (context, child) {
-                      return MediaQuery(
-                        data: MediaQuery.of(context)
-                            .copyWith(textScaler: TextScaler.linear(1.0)),
-                        child: child!,
-                      );
-                    },
-                    theme: themeState.themeData,
-                    locale: localeState.locale,
-                    supportedLocales: const [
-                      Locale('en', ''),
-                      Locale('ar', ''),
-                    ],
-                    
-                    initialRoute: initialRoute,
-                    onGenerateRoute: appRouter.generateRoute,
+                  return Directionality(
+                    textDirection: AppLocalizations.getTextDirection(),
+                    child: MaterialApp(
+                      debugShowCheckedModeBanner: false,
+                      builder: (context, child) {
+                        return MediaQuery(
+                          data: MediaQuery.of(context)
+                              .copyWith(textScaler: TextScaler.linear(1.0)),
+                          child: child!,
+                        );
+                      },
+                      theme: themeState.themeData,
+                      initialRoute: initialRoute,
+                      onGenerateRoute: appRouter.generateRoute,
+                    ),
                   );
                 },
               );

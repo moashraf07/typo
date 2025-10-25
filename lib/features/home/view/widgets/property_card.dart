@@ -4,6 +4,7 @@ import 'package:real_state_app/features/favourites/cubit/favorites_cubit.dart';
 import '../../data/models/project_model.dart';
 import 'package:real_state_app/core/widgets/network_image.dart';
 import 'package:real_state_app/core/helpers/shared_preferences_helper.dart';
+import 'package:real_state_app/core/extensions/context_extensions.dart';
 
 class PropertyCard extends StatelessWidget {
   final ProjectModel project;
@@ -61,9 +62,9 @@ class PropertyCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Text(
-                          "\$${project.price}",
-                          style: const TextStyle(
+Text(
+  '${project.price} ${context.tr('sar')}',
+  style: const TextStyle(
                             fontSize: 16,
                             color: Colors.blue,
                             fontWeight: FontWeight.bold,
@@ -100,7 +101,7 @@ class PropertyCard extends StatelessWidget {
                           Image.asset("assets/images/sqft.png",
                               height: 20, width: 20),
                           const SizedBox(width: 4),
-                          Text("${project.areaSqFt} sqft",
+                          Text("${project.areaSqFt} ${context.tr('sq_ft')}",
                               style: const TextStyle(
                                   color: Colors.black, fontSize: 12)),
                           const SizedBox(width: 6),
@@ -128,12 +129,12 @@ class PropertyCard extends StatelessWidget {
                                   try {
                                     final userId = await SharedPreferencesHelper.getUserId();
                                     if (isFavorite) {
-                                      await cubit.removeFavorite(userId, project.id);
+                                      await cubit.removeFavorite(project.id);
                                       if (context.mounted) {
                                         ScaffoldMessenger.of(context).showSnackBar(
-                                          const SnackBar(
-                                            content: Text('تم إزالة المشروع من المفضلة'),
-                                            duration: Duration(seconds: 2),
+                                          SnackBar(
+                                            content: Text(context.tr('removed_from_favorites')),
+                                            duration: const Duration(seconds: 2),
                                           ),
                                         );
                                       }
@@ -141,9 +142,9 @@ class PropertyCard extends StatelessWidget {
                                       await cubit.addFavorite(userId, project.id);
                                       if (context.mounted) {
                                         ScaffoldMessenger.of(context).showSnackBar(
-                                          const SnackBar(
-                                            content: Text('تم إضافة المشروع إلى المفضلة'),
-                                            duration: Duration(seconds: 2),
+                                          SnackBar(
+                                            content: Text(context.tr('added_to_favorites')),
+                                            duration: const Duration(seconds: 2),
                                           ),
                                         );
                                       }
@@ -151,10 +152,10 @@ class PropertyCard extends StatelessWidget {
                                   } catch (e) {
                                     if (context.mounted) {
                                       ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(
-                                          content: Text('حدث خطأ: ${e.toString()}'),
-                                          backgroundColor: Colors.red,
-                                        ),
+                                          SnackBar(
+                                            content: Text('${context.tr('error')}: ${e.toString()}'),
+                                            backgroundColor: Colors.red,
+                                          ),
                                       );
                                     }
                                   }

@@ -32,7 +32,7 @@ class ChatRepository {
       debugPrint('[ChatRepository] Getting chat users, currentUserId: $currentUserId');
       final headers = await _getAuthHeaders();
       final response = await dio.get(
-        '/chat/users',
+        '/chat/users',  // Remove user ID from path as it might not be needed
         options: Options(headers: headers),
       );
       
@@ -71,7 +71,7 @@ class ChatRepository {
       debugPrint('[ChatRepository] Getting messages for userId: $userId');
       final headers = await _getAuthHeaders();
       final response = await dio.get(
-        '/chat/messages/$userId',
+        '/chat/messages/3',
         options: Options(headers: headers),
       );
       
@@ -134,12 +134,12 @@ class ChatRepository {
       
       final headers = await _getAuthHeaders();
       final response = await dio.put(
-        '/chat/send/$userId',
+        '/chat/send/${userId.toString()}',
         data: {
           'message': message,
-          'sender_id': currentUserId.toString(),
-          'receiver_id': userId.toString(),
-          'persist': true, // Add flag to indicate message should be persisted
+          'sender_id': currentUserId.toString(), // Convert to string as expected by API
+          'receiver_id': userId.toString(), // Convert to string as expected by API
+          'type': 'text' // Add message type as expected by API
         },
         options: Options(headers: headers),
       );
@@ -207,7 +207,7 @@ class ChatRepository {
     try {
       final headers = await _getAuthHeaders();
       final response = await dio.delete(
-        '/chat/delete/$userId',
+        '/chat/delete',
         options: Options(headers: headers),
       );
       

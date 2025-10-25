@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:cached_network_image/cached_network_image.dart'; // Assuming this is needed for CachedNetworkImage
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:real_state_app/core/extensions/context_extensions.dart';
 
 class BuildApartmentCard extends StatelessWidget {
   final String imageUrl;
@@ -67,7 +68,7 @@ class BuildApartmentCard extends StatelessWidget {
                       const Icon(Icons.error_outline, color: Colors.red),
                       const SizedBox(height: 4),
                       Text(
-                        'Image not found',
+                        context.tr('image_not_found'),
                         style: TextStyle(fontSize: 12, color: Colors.grey[600]),
                       ),
                       if (error != null) Text(
@@ -113,15 +114,15 @@ class BuildApartmentCard extends StatelessWidget {
               children: [
                 Image.asset("assets/images/sqft.png", height: 20, width: 20),
                 const SizedBox(width: 4),
-                Text("$areaSqFt sqft", style: const TextStyle(color: Colors.black)),
+                Text('$areaSqFt ${context.tr('sqft')}', style: const TextStyle(color: Colors.black)),
                 const SizedBox(width: 6),
                 Image.asset("assets/images/chair.png", height: 20, width: 20),
                 const SizedBox(width: 4),
-                Text("$bedrooms", style: const TextStyle(color: Colors.black)),
+                Text(bedrooms.toString(), style: const TextStyle(color: Colors.black)),
                 const SizedBox(width: 6),
                 Image.asset("assets/images/kitchen.png", height: 20, width: 20),
                 const SizedBox(width: 4),
-                Text("$bathrooms", style: const TextStyle(color: Colors.black)),
+                Text(bathrooms.toString(), style: const TextStyle(color: Colors.black)),
               ],
             ),
           ),

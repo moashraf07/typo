@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'package:real_state_app/core/extensions/context_extensions.dart';
 import '../../../../core/theming/colors.dart';
 import '../../../../core/widgets/shimmer_loading.dart';
 import '../cubit/booking_cubit.dart';
@@ -24,9 +25,9 @@ class _BookingsScreenState extends State<BookingsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'حجوزاتي',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        title: Text(
+          context.tr("My Bookings"),
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
       ),
@@ -65,7 +66,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
                       backgroundColor: ColorsManager.mainBlue,
                       foregroundColor: Colors.white,
                     ),
-                    child: const Text('إعادة المحاولة'),
+                    child: Text(context.tr("try again")),
                   ),
                 ],
               ),
@@ -85,7 +86,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'لا توجد حجوزات حالية',
+                      context.tr("no current booking"),
                       style: TextStyle(
                         fontSize: 18,
                         color: Colors.grey[600],

@@ -10,6 +10,7 @@ class ProjectModel {
   final int bedrooms;
   final int bathrooms;
   final int safetyRating;
+  final String? pdf;
   final List<dynamic> additionalDetails;
   final List<Service> services;
   double? latitude;
@@ -34,6 +35,7 @@ class ProjectModel {
     required this.bedrooms,
     required this.bathrooms,
     required this.safetyRating,
+    this.pdf,
     required this.additionalDetails,
     required this.services,
     this.latitude,
@@ -71,6 +73,7 @@ factory ProjectModel.fromJson(Map<String, dynamic> json) {
     bedrooms: json['bedrooms'] ?? 0,
     bathrooms: json['bathrooms'] ?? 0,
     safetyRating: json['safety_rating'] ?? 0,
+    pdf: json['pdf']?.toString(),
     additionalDetails: json['additional_details'] ?? [],
     services: (json['services'] as List<dynamic>?)
             ?.map((service) => Service.fromJson(service))

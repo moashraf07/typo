@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:real_state_app/core/extensions/context_extensions.dart';
 import 'package:real_state_app/core/helpers/shared_preferences_helper.dart';
 import 'package:real_state_app/features/my_projects/view/widgets/my_project_card.dart';
 import '../../../core/widgets/themed_widgets.dart';
@@ -29,17 +30,17 @@ class _MyProjectsScreenState extends State<MyProjectsScreen> {
   Future<void> _loadUserData() async {
     try {
       final userData = await SharedPreferencesHelper.getUserData();
-      if (userData != null) {
+      if (userData != null && mounted) {
         setState(() {
-          userName = userData['name'] ?? 'المستخدم';
+          userName = userData['name'] ?? context.tr("user");
           userImage = userData['image'];
           // Format the created_at date
           if (userData['created_at'] != null) {
             final date = DateTime.parse(userData['created_at']);
             final month = _getArabicMonth(date.month);
-            joinDate = "عضو منذ $month ${date.year}";
+            joinDate = "${context.tr("member Since")} $month ${date.year}";
           } else {
-            joinDate = "عضو جديد";
+            joinDate = context.tr("new Member");
           }
         });
       }
@@ -49,11 +50,7 @@ class _MyProjectsScreenState extends State<MyProjectsScreen> {
   }
 
   String _getArabicMonth(int month) {
-    const months = [
-      'يناير', 'فبراير', 'مارس', 'إبريل', 'مايو', 'يونيو',
-      'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
-    ];
-    return months[month - 1];
+    return context.tr('month_$month');
   }
 
   @override
@@ -82,14 +79,11 @@ class _MyProjectsScreenState extends State<MyProjectsScreen> {
                     children: [
                       Row(
                         children: [
-                          IconButton(
-                            onPressed: () => Navigator.pop(context),
-                            icon: const Icon(Icons.arrow_back_ios, color: Colors.white),
-                          ),
-                          const Expanded(
+                          const SizedBox(width: 40), // For balance
+                          Expanded(
                             child: Text(
-                              "مشاريعي",
-                              style: TextStyle(
+                              context.tr('my_projects'),
+                              style: const TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
                                 color: Colors.white,
@@ -132,9 +126,11 @@ class _MyProjectsScreenState extends State<MyProjectsScreen> {
                                   : 'https://estates.arabcomputeresa.com/storage/$userImage'
                             ),
                             onBackgroundImageError: (_, __) {
-                              setState(() {
-                                userImage = null;
-                              });
+                              if (mounted) {
+                                setState(() {
+                                  userImage = null;
+                                });
+                              }
                             },
                           )
                         else
@@ -172,14 +168,13 @@ class _MyProjectsScreenState extends State<MyProjectsScreen> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
-                          ],
+                            ],
+                          ),
                         ),
-                    )],
+                      ],
                     ),
                   ),
                 ),
-
-                const SizedBox(height: 20),
 
                 // خط فاصل + عنوان "مشاريعي"
                 Container(
@@ -193,7 +188,7 @@ class _MyProjectsScreenState extends State<MyProjectsScreen> {
                   ),
                   child: Center(
                     child: Text(
-                      "مشاريعي",
+                      context.tr('my_projects'),
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
@@ -213,7 +208,7 @@ class _MyProjectsScreenState extends State<MyProjectsScreen> {
                       return Align(
                         alignment: Alignment.centerLeft,
                         child: Text(
-                          "$projectCount مشاريع نشطة",
+                          "$projectCount ${context.tr('active_projects')}",
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                         ),
                       );
@@ -226,58 +221,21 @@ class _MyProjectsScreenState extends State<MyProjectsScreen> {
                 BlocBuilder<ProjectsCubit, ProjectState>(
                   builder: (context, state) {
                     if (state.isLoading) {
-                      return Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            CircularProgressIndicator(
-                              color: ColorsManager.mainBlue,
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              'جاري تحميل المشاريع...',
-                              style: TextStyle(
-                                color: Theme.of(context).textTheme.bodyMedium?.color,
-                                fontSize: 14,
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }
-                    
-                    if (state.error != null) {
-                      return Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16.0),
+                      return SizedBox(
+                        height: MediaQuery.of(context).size.height * 0.5,
+                        child: Center(
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(
-                                Icons.error_outline,
-                                color: Theme.of(context).colorScheme.error,
-                                size: 48,
+                              CircularProgressIndicator(
+                                color: ColorsManager.mainBlue,
                               ),
                               const SizedBox(height: 16),
                               Text(
-                                state.error!,
+                                context.tr('loading_projects'),
                                 style: TextStyle(
-                                  color: Theme.of(context).colorScheme.error,
-                                  fontSize: 16,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                              const SizedBox(height: 16),
-                              ElevatedButton.icon(
-                                onPressed: () {
-                                  context.read<ProjectsCubit>().loadProjects();
-                                },
-                                icon: const Icon(Icons.refresh),
-                                label: const Text('إعادة المحاولة'),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Theme.of(context).colorScheme.primary,
-                                  foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                                  color: Theme.of(context).textTheme.bodyMedium?.color,
+                                  fontSize: 14,
                                 ),
                               ),
                             ],
@@ -285,46 +243,92 @@ class _MyProjectsScreenState extends State<MyProjectsScreen> {
                         ),
                       );
                     }
+                    
+                    if (state.error != null) {
+                      return SizedBox(
+                        height: MediaQuery.of(context).size.height * 0.5,
+                        child: Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16.0),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.error_outline,
+                                  color: Theme.of(context).colorScheme.error,
+                                  size: 48,
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  state.error!,
+                                  style: TextStyle(
+                                    color: Theme.of(context).colorScheme.error,
+                                    fontSize: 16,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: 16),
+                                ElevatedButton.icon(
+                                  onPressed: () {
+                                    context.read<ProjectsCubit>().loadProjects();
+                                  },
+                                  icon: const Icon(Icons.refresh),
+                                  label: Text(context.tr('try_again')),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Theme.of(context).colorScheme.primary,
+                                    foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    }
 
                     if (state.projects == null || state.projects!.isEmpty) {
-                      return Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(32.0),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Container(
-                                width: 100,
-                                height: 100,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: ColorsManager.mainBlue.withOpacity(0.1),
+                      return SizedBox(
+                        height: MediaQuery.of(context).size.height * 0.5,
+                        child: Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(32.0),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Container(
+                                  width: 100,
+                                  height: 100,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: ColorsManager.mainBlue.withOpacity(0.1),
+                                  ),
+                                  child: Icon(
+                                    Icons.folder_open,
+                                    size: 50,
+                                    color: ColorsManager.mainBlue,
+                                  ),
                                 ),
-                                child: Icon(
-                                  Icons.folder_open,
-                                  size: 50,
-                                  color: ColorsManager.mainBlue,
+                                const SizedBox(height: 16),
+                                Text(
+                                  context.tr('no_current_projects'),
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: Theme.of(context).textTheme.bodyLarge?.color,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 16),
-                              Text(
-                                'لا توجد مشاريع حالياً',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: Theme.of(context).textTheme.bodyLarge?.color,
+                                const SizedBox(height: 8),
+                                Text(
+                                  context.tr('projects_will_appear_here'),
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: Theme.of(context).textTheme.bodyMedium?.color?.withOpacity(0.7),
+                                  ),
+                                  textAlign: TextAlign.center,
                                 ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                'ستظهر مشاريعك هنا عندما تبدأ في إنشائها',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: Theme.of(context).textTheme.bodyMedium?.color?.withOpacity(0.7),
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       );
@@ -332,27 +336,22 @@ class _MyProjectsScreenState extends State<MyProjectsScreen> {
 
                     return Column(
                       children: state.projects!.map((project) {
-                        print('Debug: Mapping project: id=${project.id}, title=${project.title}, status=${project.status}');
-                        
                         Color statusColor;
                         IconData statusIcon;
                         
                         switch (project.status.toLowerCase()) {
-                          case 'completed':
+                          case 'project':
+                            if (project.completionPercentage == 100) {
+                              statusColor = Colors.green;
+                              statusIcon = Icons.check_circle;
+                            } else {
+                              statusColor = ColorsManager.mainBlue;
+                              statusIcon = Icons.work;
+                            }
+                            break;
+                          case 'previous_work':
                             statusColor = Colors.green;
-                            statusIcon = Icons.check_circle;
-                            break;
-                          case 'cancelled':
-                            statusColor = Colors.red;
-                            statusIcon = Icons.cancel;
-                            break;
-                          case 'pending_payment':
-                            statusColor = Colors.orange;
-                            statusIcon = Icons.warning;
-                            break;
-                          case 'in_progress':
-                            statusColor = ColorsManager.mainBlue;
-                            statusIcon = Icons.work;
+                            statusIcon = Icons.history;
                             break;
                           default:
                             statusColor = Colors.grey;
@@ -364,21 +363,19 @@ class _MyProjectsScreenState extends State<MyProjectsScreen> {
                                 ? project.image 
                                 : 'https://estates.arabcomputeresa.com/storage/${project.image}'
                             : "assets/images/building.jpg";
-                            
-                        print('Debug: Project title: ${project.title}');
-                        print('Debug: Project image: $imageUrl');
-                        print('Debug: Project completion: ${project.completionPercentage}%');
                         
                         return MyProjectCard(
                           projectId: project.id,
                           image: imageUrl,
                           title: project.title,
                           address: project.address,
-                          size: "${project.size} متر مربع",
+                          size: "${project.size} ${context.tr('square_meters')}",
                           baths: project.bathrooms,
                           rooms: project.rooms,
-                          garage: project.garages,
-                          status: project.status,
+                          garage: 0, // Not available in API
+                          status: project.status == 'project' 
+                              ? project.completionPercentage == 100 ? 'completed' : 'in_progress'
+                              : project.status,
                           percent: project.completionPercentage,
                           color: statusColor,
                           icon: statusIcon,

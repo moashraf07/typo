@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/widgets/themed_widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../core/extensions/context_extensions.dart';
 import '../cubit/chat_cubit.dart';
 import '../data/models/chat_user_model.dart';
 import 'chat_detail_screen.dart';
@@ -54,7 +55,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         elevation: 0,
         centerTitle: true,
         title: Text(
-          'المحادثات',
+          context.tr('chats'),
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.bold,
@@ -92,7 +93,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                     onPressed: () {
                       context.read<ChatCubit>().loadChatUsers();
                     },
-                    child: const Text('إعادة المحاولة'),
+                    child: Text(context.tr('retry')),
                   ),
                 ],
               ),
@@ -103,7 +104,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             // Create the customer service user
             final customerService = ChatUser(
               id: 1,
-              name: "خدمه عملاء شركة البرج",
+              name: context.tr('customer_service'),
               email: "admin@example.com",
               role: "admin",
               createdAt: DateTime.now(),
@@ -151,7 +152,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                     ),
                   ),
                   subtitle: Text(
-                    "متاح للمساعدة",
+                    context.tr('available'),
                     style: TextStyle(
                       fontSize: 14,
                       color: Theme.of(context).textTheme.bodyMedium?.color,

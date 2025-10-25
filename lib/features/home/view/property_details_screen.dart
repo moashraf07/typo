@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../core/widgets/video_player_screen.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 import '../../../core/theming/cubit/theme_cubit.dart';
 import '../../../core/widgets/themed_widgets.dart';
@@ -220,15 +221,27 @@ class PropertyDetailsScreen extends StatelessWidget {
                             scrollDirection: Axis.horizontal,
                             itemCount: project.videos.length,
                             itemBuilder: (context, index) {
-                              return Container(
-                                width: 220,
-                                margin: const EdgeInsets.only(right: 12),
-                                decoration: BoxDecoration(
-                                  color: isDark ? Colors.grey[800] : Colors.grey[200],
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                                child: const Center(
-                                  child: Icon(Icons.play_circle_fill, size: 60, color: Colors.pink),
+                              return GestureDetector(
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => VideoPlayerScreen(
+                                        videoUrl: project.videos[index],
+                                      ),
+                                    ),
+                                  );
+                                },
+                                child: Container(
+                                  width: 220,
+                                  margin: const EdgeInsets.only(right: 12),
+                                  decoration: BoxDecoration(
+                                    color: isDark ? Colors.grey[800] : Colors.grey[200],
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  child: const Center(
+                                    child: Icon(Icons.play_circle_fill, size: 60, color: Colors.pink),
+                                  ),
                                 ),
                               );
                             },
